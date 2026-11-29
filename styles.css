@@ -3869,3 +3869,20 @@ footer .storage-credit a{color:#55d9ff}
 .nova-wrapped-share:hover{transform:translateY(-2px);box-shadow:0 12px 30px #087ec955}
 .nova-wrapped-download{border-color:#8bcaff40;color:#cceeff}
 @media(max-width:560px){.nova-wrapped-actions{display:grid;grid-template-columns:1fr}.nova-wrapped-actions button{width:100%}}
+
+
+/* NOVA DISCOVER — centro de exploración */
+.nova-discover-section{position:relative;overflow:hidden;border-color:rgba(54,190,255,.25);background:radial-gradient(ellipse at 95% 0%,rgba(0,164,255,.14),transparent 42%),linear-gradient(145deg,rgba(10,34,52,.9),rgba(5,16,29,.94))}
+.nova-discover-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:22px}
+.nova-discover-heading h2{margin:7px 0;font:700 clamp(1.8rem,4vw,2.65rem) "Space Grotesk",sans-serif;letter-spacing:-.06em;color:#f1faff}
+.nova-discover-heading h2 span{color:#50d8f4;text-shadow:0 0 24px rgba(49,190,255,.25)}
+.nova-discover-heading p:not(.eyebrow){margin:0;color:#91adbf;font-size:12px}
+.nova-discover-shuffle{white-space:nowrap}
+.nova-discover-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.8fr);gap:12px;margin-bottom:20px}
+.nova-discover-tabs{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.nova-discover-tabs button{border:1px solid rgba(79,190,245,.19);border-radius:30px;padding:9px 14px;background:rgba(255,255,255,.035);color:#a8c1d2;font:600 11px "DM Sans",sans-serif;transition:.2s}
+.nova-discover-tabs button:hover,.nova-discover-tabs button.active{border-color:rgba(57,200,255,.65);background:linear-gradient(120deg,rgba(15,143,213,.28),rgba(22,194,205,.12));color:#e9fbff;box-shadow:0 0 20px rgba(30,165,225,.1)}
+.nova-discover-search{display:flex;align-items:center;gap:9px;min-width:0;border:1px solid rgba(75,190,255,.2);border-radius:13px;padding:0 13px;background:rgba(255,255,255,.035);color:#7fdcf5}
+.nova-discover-search input{width:100%;min-width:0;border:0!important;outline:0;background:transparent!important;color:#effaff!important;padding:11px 0;font:500 11px "DM Sans",sans-serif}
+.nova-discover-search:focus-within{border-color:#39c8ff;box-shadow:0 0 0 3px rgba(57,200,255,.1)}
+@media(max-width:760px){.nova-discover-heading{align-items:flex-start;flex-direction:column}.nova-discover-tools{grid-template-columns:1fr}.nova-discover-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.nova-discover-tabs button{padding:9px 5px;font-size:10px}.nova-discover-shuffle{width:100%}}
