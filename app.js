@@ -1001,7 +1001,7 @@ async function loadTracks(){
  if(!supabase){$("trackGrid").innerHTML='<div class="empty-state"><div class="empty-icon">⚙</div><h3>Falta conectar Supabase</h3><p>Abre README.txt y sigue los pasos para activar tu biblioteca musical.</p></div>';return}
  const {data,error}=await supabase.from("songs").select("id,title,artist,album,cover_url").order("created_at",{ascending:false});
  if(error){$("trackGrid").innerHTML=`<div class="empty-state"><h3>No se pudo cargar la biblioteca</h3><p>${escapeHtml(error.message)}</p></div>`;return}
- tracks=data||[];renderLibraryFilters();renderTracks();void loadArtistProfiles();
+ tracks=data||[];renderLibraryFilters();renderTracks();updateNovaRadioControls(false);void loadArtistProfiles();
  void loadCommunityData();
 }
 
