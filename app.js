@@ -470,7 +470,7 @@ async function startNovaRadio(){
   const firstIndex=tracks.findIndex(track=>String(track.id)===String(pool[0].id));
   if(firstIndex<0)throw new Error("No se pudo localizar la primera canción en la biblioteca.");
   const started=await playTrack(firstIndex);
-  if(!started)throw new Error("El reproductor no pudo iniciar la primera canción. Revisa la sesión o vuelve a intentarlo.");
+  if(!started)throw lastPlaybackError||new Error("El reproductor no pudo iniciar la primera canción. Revisa la sesión o vuelve a intentarlo.");
   setStatus(stationLabel+" · "+pool.length+" "+(pool.length===1?"canción":"canciones")+". La estación se repetirá después de recorrer toda la selección.");
   updateNovaRadioControls(true);
   toast("NOVA Radio está reproduciendo música");
@@ -787,13 +787,23 @@ function memberAudioUrl(endpoint,id,ticket){
 }
 async function requestPlaybackTicket(){
  if(!currentSession?.access_token)throw new Error("Inicia sesión para reproducir o descargar.");
- const response=await fetch("https://nova-mega-server.de.deplexo.com/playback-ticket",{
-  method:"POST",
-  headers:{Authorization:`Bearer ${currentSession.access_token}`}
- });
- const result=await response.json();
- if(!response.ok||!result.ticket)throw new Error(result.error||"No se pudo autorizar la reproducción.");
- return result.ticket;
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),18000);
+ try{
+  const response=await fetch("https://nova-mega-server.de.deplexo.com/playback-ticket",{
+   method:"POST",
+   headers:{Authorization:`Bearer ${currentSession.access_token}`},
+   signal:controller.signal
+  });
+  const result=await response.json();
+  if(!response.ok||!result.ticket)throw new Error(result.error||"No se pudo autorizar la reproducción.");
+  return result.ticket;
+ }catch(error){
+  if(error?.name==="AbortError")throw new Error("El servidor tardó más de 18 segundos en autorizar la reproducción. Inténtalo otra vez.");
+  throw error;
+ }finally{
+  clearTimeout(timeout);
+ }
 }
 async function downloadTrack(id){
  if(!memberApproved)return;
@@ -806,9 +816,11 @@ async function downloadTrack(id){
   toast(error.message||"No se pudo iniciar la descarga.");
  }
 }
+let lastPlaybackError=null;
 async function playTrack(i){
  if(!tracks[i])return false;
  if(!memberApproved){toast("Inicia sesión con una cuenta aprobada para reproducir.");return false;}
+ lastPlaybackError=null;
  cancelCrossfade();
  masterVolume=Number($("volume").value||masterVolume);
  audio.volume=masterVolume;
@@ -823,9 +835,23 @@ async function playTrack(i){
   if(currentIndex!==i||!memberApproved)return false;
   audio.src=memberAudioUrl("stream",t.id,ticket);
   audio.volume=masterVolume;
-  await audio.play();
+  let playTimer;
+  try{
+   await Promise.race([
+    audio.play(),
+    new Promise((_,reject)=>{playTimer=setTimeout(()=>reject(new Error("El audio tardó más de 18 segundos en comenzar. Comprueba la conexión e inténtalo otra vez.")),18000);})
+   ]);
+  }finally{
+   clearTimeout(playTimer);
+  }
  }catch(error){
-  if(currentIndex===i)$("playBtn").textContent=audio.paused?"▶":"Ⅱ";
+  lastPlaybackError=error;
+  audio.pause();
+  if(currentIndex===i){
+   audio.removeAttribute("src");
+   audio.load();
+   $("playBtn").textContent="▶";
+  }
   toast(error.message||"No se pudo reproducir el audio.");
   return false;
  }
