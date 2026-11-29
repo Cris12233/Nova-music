@@ -3845,7 +3845,8 @@ footer .storage-credit a{color:#55d9ff}
 @media(prefers-reduced-motion:no-preference){
   .track-card,.playlist-card,.nova-artist-card,.ghost-btn,.outline-btn,.primary-btn{will-change:transform}
 }
-\n
+
+
 /* NOVA Radio — estaciones inteligentes */
 .nova-radio-section{position:relative}
 .nova-radio-live{display:inline-flex;align-items:center;gap:8px;color:#67e8f9;font-size:.68rem;font-weight:800;letter-spacing:.14em}
