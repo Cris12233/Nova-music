@@ -453,6 +453,7 @@ function renderNovaDiscover(){
   if(!candidates.length)candidates=tracks.slice();
   candidates=candidates.slice(0,16);
  }
+ if(novaPopularityMap.size&&novaDiscoverMode==="for-you"){candidates=candidates.slice().sort((a,b)=>(novaPopularityMap.get(b.id)||0)-(novaPopularityMap.get(a.id)||0));}
  const query=novaDiscoverQuery.trim().toLocaleLowerCase("es");
  if(query)candidates=candidates.filter(track=>(track.title+" "+(track.artist||"")+" "+(track.album||"")).toLocaleLowerCase("es").includes(query));
  document.querySelectorAll("[data-discover-mode]").forEach(button=>{
@@ -2109,7 +2110,7 @@ for(const element of [audio,standbyAudio]){
 
 
 // NOVA MUSIC 3.0 — Charts, follows, lyrics and equalizer.
-let novaChartPeriod="7",novaCurrentLyrics=[],novaAudioContext=null,novaAudioGraph=null;
+let novaChartPeriod="7",novaCurrentLyrics=[],novaAudioContext=null,novaAudioGraph=null,novaPopularityMap=new Map();
 async function loadNovaCharts(){
  const songs=$("novaPublicSongCharts"),artists=$("novaPublicArtistCharts");
  if(!songs||!artists||!supabase)return;
@@ -2118,6 +2119,8 @@ async function loadNovaCharts(){
  const {data,error}=await supabase.from("nova_public_charts").select("song_id,title,artist,album,plays_all_time,plays_7d,plays_30d").order(novaChartPeriod==="7"?"plays_7d":novaChartPeriod==="30"?"plays_30d":"plays_all_time",{ascending:false}).limit(10);
  if(error){songs.innerHTML='<p class="muted-text">No se pudieron cargar los rankings. Comprueba la migración NOVA 3.0 de Supabase.</p>';artists.innerHTML="";return;}
  const rows=data||[],field=novaChartPeriod==="7"?"plays_7d":novaChartPeriod==="30"?"plays_30d":"plays_all_time";
+ novaPopularityMap=new Map(rows.map(x=>[x.song_id,Number(x.plays_all_time)||0]));
+ renderNovaDiscover();
  const ranked=rows.filter(x=>Number(x[field])>0);
  songs.innerHTML=ranked.length?ranked.map((x,i)=>'<div class="nova-v3-rank"><b>'+String(i+1).padStart(2,"0")+'</b><span><strong>'+escapeHtml(x.title)+'</strong><small>'+escapeHtml(x.artist||"Artista desconocido")+'</small></span><em>'+Number(x[field]).toLocaleString("es-MX")+'</em></div>').join(""):'<p class="muted-text">Todavía no hay reproducciones registradas.</p>';
  const map=new Map();ranked.forEach(x=>{const name=(x.artist||"").trim();if(!name)return;const key=name.toLowerCase(),v=map.get(key)||{name,plays:0};v.plays+=Number(x[field])||0;map.set(key,v);});
