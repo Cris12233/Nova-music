@@ -669,14 +669,22 @@ async function loadAdminInsights(session=currentSession){
  if(!supabase||!session||!$("adminInsights"))return;
  const stats=$("adminStats"),reports=$("adminReportsList");stats.textContent="Cargando estadísticas…";reports.innerHTML='<p class="muted-text">Cargando reportes…</p>';
  const [e,r]=await Promise.all([
-  supabase.from("nova_song_events").select("event_type,song_id,user_id,created_at,song:songs(title,artist)").order("created_at",{ascending:false}).limit(5000),
+  supabase.from("nova_song_events").select("event_type,song_id,user_id,created_at,song:songs(title,artist,album)").order("created_at",{ascending:false}).limit(5000),
   supabase.from("nova_song_reports").select("id,song_id,reporter_name,reason,details,status,created_at,song:songs(title,artist)").order("created_at",{ascending:false}).limit(100)
  ]);
  if(e.error)stats.textContent="No se pudieron cargar las estadísticas: "+e.error.message;
  else{
-  const events=e.data||[],plays=events.filter(x=>x.event_type==="play").length,downloads=events.filter(x=>x.event_type==="download").length,topMap={};
-  events.filter(x=>x.event_type==="play").forEach(x=>{if(!topMap[x.song_id])topMap[x.song_id]={count:0,title:x.song?.title||"Canción"};topMap[x.song_id].count++;});
+  const events=e.data||[],plays=events.filter(x=>x.event_type==="play").length,downloads=events.filter(x=>x.event_type==="download").length,topMap={},artistMap={};
+  events.filter(x=>x.event_type==="play").forEach(x=>{
+   if(!topMap[x.song_id])topMap[x.song_id]={count:0,title:x.song?.title||"Canción",artist:x.song?.artist||"Artista desconocido",album:x.song?.album||""};
+   topMap[x.song_id].count++;
+   const artist=(x.song?.artist||"").trim();
+   if(artist){const key=artist.toLowerCase();if(!artistMap[key])artistMap[key]={name:artist,count:0};artistMap[key].count++;}
+  });
   const top=Object.values(topMap).sort((x,y)=>y.count-x.count).slice(0,5);
+  const topArtists=Object.values(artistMap).sort((x,y)=>y.count-x.count).slice(0,5);
+  const topMax=Math.max(1,...top.map(x=>x.count));
+  const artistMax=Math.max(1,...topArtists.map(x=>x.count));
   const activeSince=Date.now()-30*24*60*60*1000;
   const activeMembers=new Set(events.filter(x=>x.user_id&&new Date(x.created_at).getTime()>=activeSince).map(x=>x.user_id)).size;
   const days=Array.from({length:7},(_,i)=>{
@@ -685,7 +693,7 @@ async function loadAdminInsights(session=currentSession){
    return {key,label:date.toLocaleDateString("es-MX",{weekday:"short"}),count:events.filter(x=>x.event_type==="play"&&String(x.created_at||"").slice(0,10)===key).length};
   });
   const max=Math.max(1,...days.map(day=>day.count));
-  stats.innerHTML='<div class="community-stat-grid"><div><b>'+plays+'</b><span>Reproducciones</span></div><div><b>'+downloads+'</b><span>Descargas</span></div><div><b>'+activeMembers+'</b><span>Miembros activos · muestra 30 días</span></div></div><h4>Reproducciones por día</h4><div class="nova-analytics-chart">'+days.map(day=>'<div class="nova-analytics-day"><span>'+day.count+'</span><div><i style="height:'+Math.max(4,Math.round(day.count/max*100))+'%"></i></div><small>'+escapeHtml(day.label)+'</small></div>').join("")+'</div><h4>Más escuchadas</h4>'+(top.length?top.map((x,i)=>'<p class="community-top-song"><b>'+(i+1)+'. '+escapeHtml(x.title)+'</b><span>'+x.count+' reproducciones</span></p>').join(""):'<p class="muted-text">Aún no hay reproducciones registradas.</p>')+'<small>Datos de hasta 5,000 eventos recientes; las cifras son una muestra, no un conteo histórico ilimitado.</small>';
+  stats.innerHTML='<div class="community-stat-grid"><div><b>'+plays+'</b><span>Reproducciones</span></div><div><b>'+downloads+'</b><span>Descargas</span></div><div><b>'+activeMembers+'</b><span>Miembros activos · muestra 30 días</span></div></div><h4>NOVA Charts · Actividad de los últimos 7 días</h4><div class="nova-analytics-chart">'+days.map(day=>'<div class="nova-analytics-day"><span>'+day.count+'</span><div><i style="height:'+Math.max(4,Math.round(day.count/max*100))+'%"></i></div><small>'+escapeHtml(day.label)+'</small></div>').join("")+'</div><div class="nova-chart-columns"><section><h4>Top 5 canciones</h4>'+(top.length?top.map((x,i)=>'<div class="nova-chart-row"><div class="nova-chart-meta"><b><span class="nova-chart-rank">'+(i+1)+'</span>'+escapeHtml(x.title)+'</b><small>'+escapeHtml(x.artist)+(x.album?' · '+escapeHtml(x.album):'')+'</small></div><div class="nova-chart-bar"><i style="width:'+Math.round(x.count/topMax*100)+'%"></i></div><strong>'+x.count+'</strong></div>').join(""):'<p class="muted-text">Aún no hay reproducciones registradas.</p>')+'</section><section><h4>Top 5 artistas</h4>'+(topArtists.length?topArtists.map((x,i)=>'<div class="nova-chart-row"><div class="nova-chart-meta"><b><span class="nova-chart-rank">'+(i+1)+'</span>'+escapeHtml(x.name)+'</b><small>Reproducciones registradas</small></div><div class="nova-chart-bar"><i style="width:'+Math.round(x.count/artistMax*100)+'%"></i></div><strong>'+x.count+'</strong></div>').join(""):'<p class="muted-text">Aún no hay artistas con reproducciones.</p>')+'</section></div><small>Datos de hasta 5,000 eventos recientes; las cifras son una muestra, no un conteo histórico ilimitado.</small>';
  }
  if(r.error)reports.innerHTML='<p class="message">'+escapeHtml(r.error.message)+'</p>';
  else{
