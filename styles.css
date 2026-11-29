@@ -3845,21 +3845,3 @@ footer .storage-credit a{color:#55d9ff}
 @media(prefers-reduced-motion:no-preference){
   .track-card,.playlist-card,.nova-artist-card,.ghost-btn,.outline-btn,.primary-btn{will-change:transform}
 }
-
-
-/* NOVA Radio — estaciones inteligentes */
-.nova-radio-section{position:relative}
-.nova-radio-live{display:inline-flex;align-items:center;gap:8px;color:#67e8f9;font-size:.68rem;font-weight:800;letter-spacing:.14em}
-.nova-radio-live i{width:7px;height:7px;border-radius:50%;background:#22d3ee;box-shadow:0 0 12px #22d3ee;animation:novaRadioPulse 1.8s ease-in-out infinite}
-.nova-radio-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,390px);gap:24px;align-items:center;padding:clamp(20px,4vw,34px);border:1px solid rgba(34,211,238,.24);border-radius:24px;background:radial-gradient(ellipse at 12% 0%,rgba(8,145,178,.18),transparent 55%),linear-gradient(135deg,rgba(10,20,34,.96),rgba(4,9,18,.98));box-shadow:0 18px 55px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.04)}
-.nova-radio-copy b{display:block;color:#f0fdff;font:700 clamp(1.25rem,3vw,1.8rem) "Space Grotesk",sans-serif;letter-spacing:-.04em}
-.nova-radio-copy p{max-width:520px;margin:10px 0 0;color:var(--muted,#9aa8ba);line-height:1.65}
-.nova-radio-controls{display:grid;grid-template-columns:1fr;gap:8px}
-.nova-radio-controls label{margin-top:4px;color:#a5f3fc;font-size:.72rem;font-weight:700;letter-spacing:.06em}
-.nova-radio-controls select{width:100%;min-width:0;padding:12px 14px;border:1px solid rgba(103,232,249,.2);border-radius:12px;background:#0a1422;color:#e6fbff;font:inherit}
-.nova-radio-controls select:disabled{opacity:.48}
-.nova-radio-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:8px}
-.nova-radio-actions button{min-height:43px}
-.nova-radio-actions button:disabled{opacity:.45;cursor:not-allowed}
-@keyframes novaRadioPulse{50%{opacity:.45;transform:scale(.8);box-shadow:0 0 4px #22d3ee}}
-@media(max-width:680px){.nova-radio-panel{grid-template-columns:1fr;gap:18px}.nova-radio-actions button{flex:1}.nova-radio-copy p{font-size:.92rem}}
