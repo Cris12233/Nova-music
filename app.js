@@ -511,8 +511,15 @@ function openArtistProfile(name){
  $("communityTitle").textContent=name;
  const content=$("communityContent");
  const avatar=profile?.avatar_url?'<img class="nova-profile-avatar" src="'+escapeAttr(profile.avatar_url)+'" alt="">':'<div class="nova-profile-avatar nova-profile-initial">'+escapeHtml(name.slice(0,1).toUpperCase())+'</div>';
- content.innerHTML='<div class="nova-artist-profile">'+avatar+'<div><h3>'+escapeHtml(name)+'</h3><p>'+escapeHtml(profile?.genre||"Artista independiente")+'</p></div></div><p class="nova-artist-bio">'+escapeHtml(profile?.bio||"Este artista forma parte de la colección de música inédita de NOVA MUSIC.")+'</p><h4>En la colección</h4><div class="nova-profile-songs">'+songs.map(track=>'<button class="nova-profile-song" data-profile-play="'+tracks.indexOf(track)+'"><span>♫ '+escapeHtml(track.title)+'</span><small>▶ Escuchar</small></button>').join("")+'</div>'+(adminVerified?'<button id="editArtistProfile" class="outline-btn">Editar perfil de artista</button>':"");
+ content.innerHTML='<div class="nova-artist-profile">'+avatar+'<div><h3>'+escapeHtml(name)+'</h3><p>'+escapeHtml(profile?.genre||"Artista independiente")+'</p></div></div><p class="nova-artist-bio">'+escapeHtml(profile?.bio||"Este artista forma parte de la colección de música inédita de NOVA MUSIC.")+'</p><div class="nova-v3-profile-actions"><button id="novaFollowArtist" class="outline-btn">＋ Seguir artista</button></div><div id="novaArtistInsights" class="nova-v3-profile-insights"></div><h4>En la colección</h4><div class="nova-profile-songs">'+songs.map(track=>'<button class="nova-profile-song" data-profile-play="'+tracks.indexOf(track)+'"><span>♫ '+escapeHtml(track.title)+'</span><small>▶ Escuchar</small></button>').join("")+'</div>'+(adminVerified?'<button id="editArtistProfile" class="outline-btn">Editar perfil de artista</button>':"");
  content.querySelectorAll("[data-profile-play]").forEach(button=>button.onclick=()=>{closeModal("communityModal");playTrack(Number(button.dataset.profilePlay));});
+ const followButton=$("novaFollowArtist");
+ if(followButton){
+  if(!currentSession||!memberApproved)followButton.textContent="Inicia sesión para seguir";
+  else void supabase.from("nova_artist_follows").select("id").eq("user_id",currentSession.user.id).eq("artist_name",name).maybeSingle().then(({data,error})=>{if(!error&&data)followButton.textContent="✓ Siguiendo";});
+  followButton.onclick=()=>void toggleNovaFollow(name,followButton);
+ }
+ void loadNovaArtistInsights(name,$("novaArtistInsights"));
  if(adminVerified&&$("editArtistProfile"))$("editArtistProfile").onclick=()=>editArtistProfile(name,profile||{});
  openModal("communityModal");
 }
@@ -717,6 +724,7 @@ function ensureNotificationRealtime(){
 
 async function loadCommunityData(){
  if(!supabase||!memberApproved||!currentSession)return;
+ void loadNovaFollows();
  ensureNotificationRealtime();
  const [h,n]=await Promise.all([
   supabase.from("nova_listening_history").select("song_id,progress_seconds,updated_at,song:songs(id,title,artist,album,cover_url)").order("updated_at",{ascending:false}).limit(12),
@@ -2179,7 +2187,7 @@ function syncNovaLyrics(){
 }
 async function saveNovaLyrics(songId){
  if(!adminVerified||!currentSession)return toast("Solo el administrador puede editar letras.");
- const value=prompt("Pega las letras. Para sincronizarlas usa [mm:ss] al inicio de cada línea.", "");
+ const value=prompt("Pega las letras. Para sincronizarlas usa [mm:ss] al inicio de cada línea.", novaCurrentLyrics.map(x=>(x.time===null?"":"["+Math.floor(x.time/60)+":"+String(Math.floor(x.time%60)).padStart(2,"0")+"] ")+x.text).join("\n"));
  if(value===null)return;
  const {error}=await supabase.from("nova_song_lyrics").upsert({song_id:songId,lyrics:value,updated_by:currentSession.user.id,updated_at:new Date().toISOString()},{onConflict:"song_id"});
  if(error)return toast("No se pudieron guardar las letras. Comprueba la migración NOVA 3.0.");
