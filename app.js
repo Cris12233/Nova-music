@@ -2084,11 +2084,16 @@ for(const element of [audio,standbyAudio]){
   if(!target)return;
   event.preventDefault();
   close();
-  const header=document.querySelector(".topbar");
-  const offset=(header?.getBoundingClientRect().height||76)+18;
-  const top=target.getBoundingClientRect().top+window.scrollY-offset;
-  window.scrollTo({top:Math.max(0,top),behavior:"smooth"});
   if(history.replaceState)history.replaceState(null,"",selector);
+
+  // Espera a que el menú se cierre y el navegador estabilice el layout
+  // antes de calcular la posición final de la sección.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   target.scrollIntoView({
+    behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",
+    block:"start"
+   });
+  }));
  }));
  document.addEventListener("click",event=>{if(!panel.hidden&&!panel.contains(event.target)&&!toggle.contains(event.target))close();});
  document.addEventListener("keydown",event=>{if(event.key==="Escape")close();});
