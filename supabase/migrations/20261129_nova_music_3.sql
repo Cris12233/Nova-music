@@ -50,7 +50,7 @@ select
   s.title,
   s.artist,
   s.album,
-  count(e.id) filter (where e.event_type = 'play')::bigint as plays_all_time,
+  count(*) filter (where e.event_type = 'play')::bigint as plays_all_time,
   count(e.id) filter (where e.event_type = 'play' and e.created_at >= now() - interval '7 days')::bigint as plays_7d,
   count(e.id) filter (where e.event_type = 'play' and e.created_at >= now() - interval '30 days')::bigint as plays_30d
 from public.songs s
@@ -59,3 +59,29 @@ where s.is_published = true
 group by s.id, s.title, s.artist, s.album;
 
 grant select on public.nova_public_charts to anon, authenticated;
+
+-- Notify every follower when an artist publishes a new song.
+create or replace function public.nova_notify_artist_followers()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if coalesce(new.is_published, true) then
+    insert into public.nova_notifications (user_id, title, body, song_id)
+    select f.user_id,
+      'Nueva canción de ' || coalesce(nullif(trim(new.artist), ''), 'un artista que sigues'),
+      coalesce(nullif(trim(new.title), ''), 'Hay una nueva canción disponible'),
+      new.id
+    from public.nova_artist_follows f
+    where lower(trim(f.artist_name)) = lower(trim(coalesce(new.artist, '')))
+    on conflict do nothing;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists nova_notify_artist_followers_after_publish on public.songs;
+create trigger nova_notify_artist_followers_after_publish
+after insert or update of is_published on public.songs
+for each row execute function public.nova_notify_artist_followers();
