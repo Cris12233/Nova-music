@@ -438,43 +438,53 @@ function updateNovaRadioControls(active){
  if(artist)artist.disabled=active||mode?.value!=="artist";
 }
 async function startNovaRadio(){
- if(!memberApproved)return toast("Inicia sesión con una cuenta aprobada para escuchar NOVA Radio.");
- if(!tracks.length)return toast("Todavía no hay canciones disponibles para NOVA Radio.");
+ const status=$("novaRadioStatus");
+ const start=$("novaRadioStart");
+ const setStatus=message=>{if(status)status.textContent=message;};
+ if(!memberApproved){setStatus("Inicia sesión con una cuenta aprobada para escuchar NOVA Radio.");toast("Necesitas una cuenta aprobada.");return;}
+ if(!tracks.length){setStatus("No se encontraron canciones en la biblioteca. Actualiza la página e inténtalo de nuevo.");toast("No hay canciones disponibles.");return;}
  const mode=$("novaRadioMode")?.value||"discover";
  let pool=tracks.slice();
  let stationLabel="Descubrimiento · toda la colección";
  if(mode==="artist"){
   const selected=$("novaRadioArtist")?.value||"";
-  if(!selected)return toast("Selecciona un artista para iniciar su estación.");
+  if(!selected){setStatus("Selecciona un artista para iniciar su estación.");toast("Selecciona un artista.");return;}
   pool=pool.filter(track=>(track.artist||"").trim().toLocaleLowerCase("es")===selected.toLocaleLowerCase("es"));
   stationLabel="Radio de "+selected;
  }
- if(!pool.length)return toast("No hay canciones disponibles para esa estación.");
- for(let i=pool.length-1;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1));
-  [pool[i],pool[j]]=[pool[j],pool[i]];
- }
- playQueue=pool;
- queueIndex=0;
- repeatQueue=true;
- shuffleQueue=false;
- $("shuffleBtn").style.opacity="0.5";
- $("repeatBtn").style.opacity="1";
- renderQueue();
- const firstIndex=tracks.findIndex(track=>track.id===pool[0].id);
- const started=firstIndex>=0&&await playTrack(firstIndex);
- if(!started){
+ if(!pool.length){setStatus("No hay canciones disponibles para esa estación.");toast("No hay canciones para ese artista.");return;}
+ if(start)start.disabled=true;
+ setStatus("Conectando con NOVA MUSIC y preparando la primera canción…");
+ try{
+  for(let i=pool.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));
+   [pool[i],pool[j]]=[pool[j],pool[i]];
+  }
+  playQueue=pool;
+  queueIndex=0;
+  repeatQueue=true;
+  shuffleQueue=false;
+  $("shuffleBtn").style.opacity="0.5";
+  $("repeatBtn").style.opacity="1";
+  renderQueue();
+  const firstIndex=tracks.findIndex(track=>String(track.id)===String(pool[0].id));
+  if(firstIndex<0)throw new Error("No se pudo localizar la primera canción en la biblioteca.");
+  const started=await playTrack(firstIndex);
+  if(!started)throw new Error("El reproductor no pudo iniciar la primera canción. Revisa la sesión o vuelve a intentarlo.");
+  setStatus(stationLabel+" · "+pool.length+" "+(pool.length===1?"canción":"canciones")+". La estación se repetirá después de recorrer toda la selección.");
+  updateNovaRadioControls(true);
+  toast("NOVA Radio está reproduciendo música");
+ }catch(error){
   playQueue=[];
   queueIndex=-1;
   repeatQueue=false;
   renderQueue();
   updateNovaRadioControls(false);
-  $("novaRadioStatus").textContent="No se pudo iniciar la estación. Comprueba tu sesión y vuelve a intentarlo.";
-  return;
+  setStatus("No se pudo iniciar NOVA Radio: "+(error?.message||"Error desconocido")+". Inténtalo de nuevo.");
+  toast(error?.message||"No se pudo iniciar NOVA Radio.");
+ }finally{
+  if(start)start.disabled=false;
  }
- $("novaRadioStatus").textContent=stationLabel+" · "+pool.length+" "+(pool.length===1?"canción":"canciones")+". La estación se repetirá después de recorrer toda la selección.";
- updateNovaRadioControls(true);
- toast("NOVA Radio está reproduciendo música");
 }
 function stopNovaRadio(){
  if(!$("novaRadioStop")||$("novaRadioStop").disabled)return;
@@ -902,8 +912,10 @@ if(novaRadioMode)novaRadioMode.addEventListener("change",()=>{
  const artist=$("novaRadioArtist");
  if(artist)artist.disabled=novaRadioMode.value!=="artist";
 });
-$("novaRadioStart")?.addEventListener("click",startNovaRadio);
-$("novaRadioStop")?.addEventListener("click",stopNovaRadio);
+const novaRadioStartButton=$("novaRadioStart");
+if(novaRadioStartButton)novaRadioStartButton.onclick=()=>{const status=$("novaRadioStatus");if(status)status.textContent="NOVA Radio recibió tu solicitud. Preparando estación…";void startNovaRadio();};
+const novaRadioStopButton=$("novaRadioStop");
+if(novaRadioStopButton)novaRadioStopButton.onclick=stopNovaRadio;
 
 $("search").oninput=()=>{libraryVisibleCount=30;renderTracks();};
 
