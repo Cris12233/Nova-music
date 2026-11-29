@@ -51,8 +51,8 @@ select
   s.artist,
   s.album,
   count(*) filter (where e.event_type = 'play')::bigint as plays_all_time,
-  count(e.id) filter (where e.event_type = 'play' and e.created_at >= now() - interval '7 days')::bigint as plays_7d,
-  count(e.id) filter (where e.event_type = 'play' and e.created_at >= now() - interval '30 days')::bigint as plays_30d
+  count(*) filter (where e.event_type = 'play' and e.created_at >= now() - interval '7 days')::bigint as plays_7d,
+  count(*) filter (where e.event_type = 'play' and e.created_at >= now() - interval '30 days')::bigint as plays_30d
 from public.songs s
 left join public.nova_song_events e on e.song_id = s.id
 where s.is_published = true
