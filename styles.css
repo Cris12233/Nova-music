@@ -3707,3 +3707,19 @@ footer .brand-mark{background:linear-gradient(145deg,#8cdbff,#714bdb);color:#fff
   .nova-hero .hero-disc{animation:none}
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+
+/* Header NOVA MUSIC — identidad azul eléctrico y cian */
+.topbar .brand{
+  color:#eaf8ff;
+  text-shadow:0 0 18px rgba(45,165,255,.18);
+}
+.topbar .brand .muted{
+  color:#59d8f2;
+  text-shadow:0 0 14px rgba(65,205,255,.32);
+}
+.topbar .brand-mark{
+  color:#061522;
+  background:linear-gradient(145deg,#8cecff 0%,#39aaff 55%,#1674e8 100%);
+  box-shadow:0 0 25px rgba(45,165,255,.42),inset 0 1px 0 #ffffffb8;
+}
