@@ -115,7 +115,7 @@ async function prepareCrossfade(nextIndex){
   standbyAudio.volume=0;
   standbyAudio.load();
   await new Promise((resolve,reject)=>{
-   if(standbyAudio.readyState>=3){resolve();return;}
+   if(standbyAudio.readyState>=2){resolve();return;}
    let settled=false;
    const finish=(error)=>{
     if(settled)return;
@@ -783,10 +783,12 @@ function handleMainTimeUpdate(event){
  if(crossfadeSeconds>0&&audio.duration&&!crossfadeActive){
   const nextIndex=getAutomaticNextTrackIndex();
   if(nextIndex>=0){
+   const nextId=tracks[nextIndex]?.id;
+   if((crossfadeReadyFor&&crossfadeReadyFor!==nextId)||(crossfadeActive&&tracks[crossfadeTargetIndex]?.id!==nextId))cancelCrossfade();
    const remaining=audio.duration-audio.currentTime;
    if(remaining<=crossfadeSeconds+12&&!crossfadeReadyFor&&!crossfadePreparing)void prepareCrossfade(nextIndex);
-   if(remaining<=crossfadeSeconds&&crossfadeReadyFor===tracks[nextIndex]?.id)void startCrossfade(nextIndex);
-  }
+   if(remaining<=crossfadeSeconds&&crossfadeReadyFor===nextId)void startCrossfade(nextIndex);
+  }else if(crossfadeReadyFor||crossfadeActive)cancelCrossfade();
  }
 }
 function handleMainPlaying(event){
@@ -804,7 +806,7 @@ for(const element of [audio,standbyAudio]){
  element.addEventListener("timeupdate",handleMainTimeUpdate);
  element.addEventListener("playing",handleMainPlaying);
 }
-$("seek").oninput=()=>{if(audio.duration)audio.currentTime=Number($("seek").value)/100*audio.duration};
+$("seek").oninput=()=>{if(crossfadeActive)cancelCrossfade();if(audio.duration)audio.currentTime=Number($("seek").value)/100*audio.duration};
 $("volume").oninput=()=>{
  masterVolume=Number($("volume").value);
  if(crossfadeActive){
@@ -1854,6 +1856,7 @@ $("fullRepeat").onclick=()=>{
 };
 
 $("fullSeek").oninput=()=>{
+  if(crossfadeActive)cancelCrossfade();
   if(audio.duration){
     audio.currentTime=Number($("fullSeek").value)/100*audio.duration;
   }
