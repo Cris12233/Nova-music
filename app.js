@@ -416,12 +416,67 @@ function renderLibraryFilters(){
   if(!select.dataset.bound){select.addEventListener("change",()=>{libraryVisibleCount=libraryPageSize;renderTracks();});select.dataset.bound="1";}
  };
  fill("artistFilter",unique("artist"),"Todos los artistas");
- fill("albumFilter",unique("album"),"Todos los álbumes");
+ fill("albumFilter",unique("album"),"Todos los álbumes");\n updateNovaRadioArtists();
  const sort=$("sortFilter");
  if(sort&&!sort.dataset.bound){sort.addEventListener("change",renderTracks);sort.dataset.bound="1";}
 }
 
-function renderRecommendations(){
+
+function updateNovaRadioArtists(){
+ const select=$("novaRadioArtist");if(!select)return;
+ const previous=select.value;
+ const names=[...new Set(tracks.map(track=>(track.artist||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es",{sensitivity:"base"}));
+ select.innerHTML='<option value="">Selecciona un artista</option>'+names.map(name=>'<option value="'+escapeAttr(name)+'">'+escapeHtml(name)+'</option>').join("");
+ select.value=names.includes(previous)?previous:"";
+}
+function updateNovaRadioControls(active){
+ const start=$("novaRadioStart"),stop=$("novaRadioStop"),mode=$("novaRadioMode"),artist=$("novaRadioArtist");
+ if(start)start.disabled=active||!tracks.length;
+ if(stop)stop.disabled=!active;
+ if(mode)mode.disabled=active;
+ if(artist)artist.disabled=active||mode?.value!=="artist";
+}
+function startNovaRadio(){
+ if(!memberApproved||!tracks.length)return toast("Todavía no hay canciones disponibles para NOVA Radio.");
+ const mode=$("novaRadioMode")?.value||"discover";
+ let pool=tracks.slice();
+ let stationLabel="Descubrimiento · toda la colección";
+ if(mode==="artist"){
+  const selected=$("novaRadioArtist")?.value||"";
+  if(!selected)return toast("Selecciona un artista para iniciar su estación.");
+  pool=pool.filter(track=>(track.artist||"").trim().toLocaleLowerCase("es")===selected.toLocaleLowerCase("es"));
+  stationLabel="Radio de "+selected;
+ }
+ if(!pool.length)return toast("No hay canciones disponibles para esa estación.");
+ // Mezcla la selección una sola vez: cada canción suena antes de repetir la estación.
+ for(let i=pool.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [pool[i],pool[j]]=[pool[j],pool[i]];
+ }
+ playQueue=pool;
+ queueIndex=0;
+ repeatQueue=true;
+ shuffleQueue=false;
+ $("shuffleBtn").style.opacity="0.5";
+ $("repeatBtn").style.opacity="1";
+ renderQueue();
+ $("novaRadioStatus").textContent=stationLabel+" · "+pool.length+" "+(pool.length===1?"canción":"canciones")+". La estación se repetirá después de recorrer toda la selección.";
+ updateNovaRadioControls(true);
+ const firstIndex=tracks.findIndex(track=>track.id===pool[0].id);
+ if(firstIndex>=0)playTrack(firstIndex);
+ toast("NOVA Radio iniciada");
+}
+function stopNovaRadio(){
+ if(!$("novaRadioStop")||$("novaRadioStop").disabled)return;
+ playQueue=[];
+ queueIndex=-1;
+ repeatQueue=false;
+ renderQueue();
+ $("novaRadioStatus").textContent="NOVA Radio está detenida. Tu reproducción actual puede terminar normalmente.";
+ updateNovaRadioControls(false);
+ toast("NOVA Radio detenida");
+}
+\nfunction renderRecommendations(){
  const grid=$("recommendGrid");if(!grid)return;
  const listened=new Set(historyEntries.map(item=>item.song_id));
  const seeds=tracks.filter(track=>favoriteTracks.includes(track.id)||listened.has(track.id));
@@ -822,7 +877,15 @@ $("volume").oninput=()=>{
   standbyAudio.volume=masterVolume*crossfadeProgress;
  }else audio.volume=masterVolume;
 };
-$("search").oninput=()=>{libraryVisibleCount=30;renderTracks();};
+
+const novaRadioMode=$("novaRadioMode");
+if(novaRadioMode)novaRadioMode.addEventListener("change",()=>{
+ const artist=$("novaRadioArtist");
+ if(artist)artist.disabled=novaRadioMode.value!=="artist";
+});
+$("novaRadioStart")?.addEventListener("click",startNovaRadio);
+$("novaRadioStop")?.addEventListener("click",stopNovaRadio);
+\n$("search").oninput=()=>{libraryVisibleCount=30;renderTracks();};
 
 async function deleteSong(songId){
  if(!adminVerified||!currentSession)return toast("Solo el administrador puede eliminar canciones.");
