@@ -482,9 +482,7 @@ async function startNovaRadio(){
   updateNovaRadioControls(false);
   setStatus("No se pudo iniciar NOVA Radio: "+(error?.message||"Error desconocido")+". Inténtalo de nuevo.");
   toast(error?.message||"No se pudo iniciar NOVA Radio.");
- }finally{
-  if(start)start.disabled=false;
- }
+
 }
 function stopNovaRadio(){
  if(!$("novaRadioStop")||$("novaRadioStop").disabled)return;
