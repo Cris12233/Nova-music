@@ -3909,3 +3909,14 @@ footer .storage-credit a{color:#55d9ff}
 @keyframes novaMenuIn{from{opacity:0;transform:translateY(-7px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:600px){.topbar{padding:0 16px}.top-actions{gap:8px}.top-actions .small-label{display:none}.nova-menu-panel{right:0}}
 @media(prefers-reduced-motion:reduce){.nova-menu-panel{animation:none}}
+
+
+/* NOVA MUSIC - El reproductor vuelve al borde inferior tras retirar la navegación */
+@media(max-width:600px){
+  .player{
+    bottom:0;
+  }
+  body{
+    padding-bottom:100px;
+  }
+}
