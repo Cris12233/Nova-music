@@ -2078,7 +2078,18 @@ for(const element of [audio,standbyAudio]){
   toggle.setAttribute("aria-expanded",String(opening));
   toggle.setAttribute("aria-label",opening?"Cerrar menú de navegación":"Abrir menú de navegación");
  });
- panel.querySelectorAll("a").forEach(link=>link.addEventListener("click",close));
+ panel.querySelectorAll("a").forEach(link=>link.addEventListener("click",event=>{
+  const selector=link.getAttribute("href");
+  const target=selector?document.querySelector(selector):null;
+  if(!target)return;
+  event.preventDefault();
+  close();
+  const header=document.querySelector(".topbar");
+  const offset=(header?.getBoundingClientRect().height||76)+18;
+  const top=target.getBoundingClientRect().top+window.scrollY-offset;
+  window.scrollTo({top:Math.max(0,top),behavior:"smooth"});
+  if(history.replaceState)history.replaceState(null,"",selector);
+ }));
  document.addEventListener("click",event=>{if(!panel.hidden&&!panel.contains(event.target)&&!toggle.contains(event.target))close();});
  document.addEventListener("keydown",event=>{if(event.key==="Escape")close();});
 })();
