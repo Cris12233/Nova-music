@@ -189,6 +189,7 @@ function handleAudioEnded(event){
 audio.addEventListener("ended",handleAudioEnded);
 standbyAudio.addEventListener("ended",handleAudioEnded);
 let tracks = [], currentIndex = -1, playlists = JSON.parse(localStorage.getItem("nova_playlists") || "[]");
+let novaPopularityMap = new Map();
 // La carga progresiva se limita a iPhone/iPad; Android y escritorio conservan la biblioteca completa.
 const novaIsIOS=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const libraryPageSize=novaIsIOS?30:Number.MAX_SAFE_INTEGER;
@@ -2110,7 +2111,7 @@ for(const element of [audio,standbyAudio]){
 
 
 // NOVA MUSIC 3.0 — Charts, follows, lyrics and equalizer.
-let novaChartPeriod="7",novaCurrentLyrics=[],novaAudioContext=null,novaAudioGraph=null,novaPopularityMap=new Map();
+let novaChartPeriod="7",novaCurrentLyrics=[],novaAudioContext=null,novaAudioGraph=null;
 async function loadNovaCharts(){
  const songs=$("novaPublicSongCharts"),artists=$("novaPublicArtistCharts");
  if(!songs||!artists||!supabase)return;
