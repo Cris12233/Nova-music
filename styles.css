@@ -3740,3 +3740,108 @@ footer .brand-mark{background:linear-gradient(145deg,#8cdbff,#714bdb);color:#fff
 footer .storage-credit{flex-basis:100%;text-align:center;font-size:11px;line-height:1.7;color:#8297aa}
 footer .storage-credit a{color:#55cfff;text-decoration:none;font-weight:700;transition:color .2s ease,text-shadow .2s ease}
 footer .storage-credit a:hover{color:#a7eaff;text-shadow:0 0 12px rgba(72,166,255,.45)}
+
+
+/* =========================================================
+   NOVA MUSIC 3.0 — ELECTRIC CYAN EDITION
+   CSS only: preserves all existing application logic.
+   ========================================================= */
+:root{
+  --bg:#050b13;
+  --panel:#0b1624;
+  --panel2:#102235;
+  --text:#f2faff;
+  --muted:#91a9bb;
+  --line:rgba(83,190,255,.18);
+  --accent:#39c8ff;
+  --purple:#57e4ed;
+  color-scheme:dark;
+}
+html{scrollbar-color:#168fc8 #07111d}
+body{
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(20,145,220,.19),transparent 36%),
+    radial-gradient(ellipse at 94% 20%,rgba(31,210,220,.11),transparent 32%),
+    linear-gradient(180deg,#050b13 0%,#081321 48%,#050b13 100%);
+}
+body::before{
+  opacity:.12;
+  background-image:linear-gradient(rgba(100,205,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(100,205,255,.035) 1px,transparent 1px);
+}
+.ambient-a{background:#087fc5}
+.ambient-b{background:#00bfc9}
+.topbar{border-bottom-color:rgba(73,195,255,.2);background:rgba(5,12,21,.84)}
+.brand-mark{background:linear-gradient(145deg,#9bf1ff,#39bfff 58%,#087bd2);box-shadow:0 0 25px rgba(45,185,255,.4)}
+.small-label,.eyebrow{color:#a7d9ee}
+.nova-hero{
+  border-color:rgba(65,198,255,.25);
+  background:
+    radial-gradient(ellipse at 78% 45%,rgba(20,155,220,.24),transparent 39%),
+    radial-gradient(ellipse at 15% 100%,rgba(0,205,205,.12),transparent 45%),
+    linear-gradient(125deg,rgba(10,29,47,.98),rgba(7,17,31,.96) 58%,rgba(5,24,37,.98));
+  box-shadow:0 35px 90px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.06),0 0 55px rgba(20,160,220,.1);
+}
+.nova-hero::before{border-color:rgba(80,210,255,.2);box-shadow:0 0 0 34px rgba(40,180,255,.025),0 0 0 72px rgba(40,180,255,.018)}
+.nova-hero::after{background:radial-gradient(circle,rgba(20,170,225,.2),rgba(0,190,195,.06) 48%,transparent 70%)}
+.nova-hero h1 span{background:linear-gradient(100deg,#b8f4ff 5%,#39bfff 48%,#5ce5e2 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nova-hero .hero-primary{background:linear-gradient(115deg,#b5f5ff,#29aaff 58%,#55e0e4);box-shadow:0 10px 30px rgba(20,155,230,.28),inset 0 1px 0 #ffffffb0}
+.nova-hero .hero-secondary{border-color:rgba(75,205,255,.34);background:rgba(255,255,255,.045)}
+.nova-hero .hero-orbit{border-color:rgba(80,225,230,.24)}
+.nova-hero .hero-disc{
+  background:repeating-radial-gradient(circle at center,rgba(255,255,255,.055) 0 1px,transparent 2px 8px),radial-gradient(circle at 35% 25%,#147cae,#10334a 48%,#081827 76%);
+  border-color:rgba(100,220,255,.35);
+  box-shadow:0 0 0 12px rgba(48,180,255,.045),0 0 0 28px rgba(48,180,255,.03),0 25px 80px #0009,0 0 65px rgba(20,175,240,.3);
+}
+.section-head .eyebrow{color:#8edff4}
+.search-wrap,.library-filters select{border-color:rgba(75,190,255,.22);background:rgba(255,255,255,.04)}
+.search-wrap:focus-within{border-color:#39c8ff;box-shadow:0 0 0 3px rgba(57,200,255,.11),0 0 24px rgba(57,200,255,.1)}
+.track-card{
+  border-color:rgba(67,185,255,.17);
+  background:linear-gradient(155deg,rgba(15,37,57,.96),rgba(7,17,30,.98));
+}
+.track-card:hover{border-color:rgba(67,200,255,.55);box-shadow:0 22px 48px #0007,0 0 28px rgba(25,175,255,.14)}
+.track-card .cover{background-color:#102b40;background-image:radial-gradient(circle at 28% 20%,rgba(92,210,255,.3),transparent 42%),linear-gradient(145deg,#12415d,#0b1b2c)}
+.track-card .card-play{background:linear-gradient(145deg,#b5f5ff,#29aaff);box-shadow:0 8px 26px rgba(0,0,0,.38),0 0 24px rgba(35,175,255,.38)}
+.track-card .track-actions button,.track-card .track-actions a{border-color:rgba(72,190,255,.2);color:#d8f3ff}
+.track-card .track-actions button:hover,.track-card .track-actions a:hover{border-color:#39c8ff;background:rgba(25,165,225,.16)}
+.playlist-section{border-color:rgba(65,195,235,.17);background:linear-gradient(145deg,rgba(10,33,49,.78),rgba(6,17,29,.82))}
+.playlist-card,.nova-artist-card{border-color:rgba(65,195,235,.2);background:linear-gradient(145deg,rgba(13,43,60,.88),rgba(7,20,33,.95))}
+.playlist-card:hover,.nova-artist-card:hover{border-color:rgba(65,210,245,.52);box-shadow:0 14px 32px #0005,0 0 22px rgba(30,190,220,.13)}
+.playlist-art,.nova-artist-avatar{background:linear-gradient(135deg,#8ceeff,#25aaff 65%,#43d9d8);color:#061522}
+.community-history-item,.community-notification,.community-comment,.community-report{border-color:rgba(65,195,235,.2);background:rgba(255,255,255,.035)}
+.community-notification.unread{border-color:rgba(65,205,245,.48);background:rgba(20,160,220,.1)}
+.community-stat-grid>div,.admin-insights{border-color:rgba(65,195,235,.22);background:linear-gradient(145deg,rgba(20,155,220,.12),rgba(20,180,190,.05))}
+.member-gate{background:radial-gradient(ellipse at 50% 0,rgba(10,125,195,.22),transparent 55%),rgba(3,9,16,.92)}
+.member-gate-card,.modal{border-color:rgba(72,190,255,.26)!important;background:linear-gradient(150deg,rgba(10,34,53,.99),rgba(5,15,27,.99))!important;box-shadow:0 30px 90px #0009,0 0 45px rgba(25,155,220,.11)!important}
+.member-gate-form{border-color:rgba(72,190,255,.18);background:rgba(255,255,255,.025)}
+.member-gate input,.modal input,.modal select,.modal textarea,.member-gate-form input{border-color:rgba(72,190,255,.23)!important;background:#071522!important}
+.member-gate input:focus,.modal input:focus,.modal select:focus,.modal textarea:focus{border-color:#39c8ff!important;box-shadow:0 0 0 3px rgba(57,200,255,.11)}
+.primary-btn{background:linear-gradient(110deg,#b5f5ff,#29aaff 58%,#55e0e4);box-shadow:0 10px 28px rgba(25,155,225,.24),inset 0 1px 0 #ffffffa6}
+.primary-btn:hover{box-shadow:0 14px 34px rgba(25,175,245,.36)}
+.text-btn{color:#8feaff}
+.player{border-top-color:rgba(72,190,255,.25);background:rgba(5,15,26,.91);box-shadow:0 -16px 55px rgba(0,0,0,.38),0 0 35px rgba(18,125,190,.09)}
+.mini-cover{border-color:rgba(72,190,255,.28)!important;background:linear-gradient(145deg,#12638c,#0c253a)!important}
+.player-controls .play-btn,#fullPlayer #fullPlay{background:linear-gradient(135deg,#b5f5ff,#29aaff);color:#061522;box-shadow:0 0 22px rgba(35,175,255,.32)}
+.timeline input,.full-progress input,#volume{accent-color:#39c8ff}
+.queue-panel{border-color:rgba(72,190,255,.22);background:#071827}
+#fullPlayer{background:radial-gradient(ellipse at 50% 35%,rgba(10,120,190,.25),transparent 43%),linear-gradient(160deg,#06101c,#071522 75%,#050b13)}
+#fullPlayer .full-cover{border-color:rgba(85,205,255,.28);box-shadow:0 30px 85px rgba(0,0,0,.58),0 0 65px rgba(25,155,225,.25)}
+#fullPlayer .full-extra button{border-color:rgba(72,190,255,.24);background:rgba(255,255,255,.055);color:#d8f3ff}
+.nova-bottom-nav{border-color:rgba(72,190,255,.23);background:rgba(5,20,32,.92);box-shadow:0 14px 45px rgba(0,0,0,.38),0 0 28px rgba(25,155,225,.11)}
+.nova-bottom-nav .nav-item.active,.nova-bottom-nav .nav-item:hover{color:#8deaff}
+.nova-bottom-nav .nav-item.active span{filter:drop-shadow(0 0 8px rgba(72,190,255,.65))}
+footer{border-color:rgba(72,190,255,.16);background:rgba(5,12,20,.58)}
+footer .brand-mark{background:linear-gradient(145deg,#9bf1ff,#39bfff 58%,#087bd2)}
+footer .storage-credit a{color:#55d9ff}
+.crossfade-control{border-color:rgba(72,190,255,.22);background:rgba(255,255,255,.035);color:#b9e7f7}
+.crossfade-control select{border-color:rgba(72,190,255,.3);background:#071a2a;color:#eaf8ff}
+.ghost-btn,.outline-btn{border-color:rgba(72,190,255,.26);background:linear-gradient(135deg,rgba(35,165,225,.1),rgba(35,210,210,.045))}
+.ghost-btn:hover,.outline-btn:hover{border-color:#39c8ff;color:#eaffff;box-shadow:0 0 22px rgba(35,165,225,.2)}
+.toast{border-color:rgba(72,190,255,.28);background:rgba(6,25,39,.97);box-shadow:0 12px 35px #0008}
+@media(max-width:760px){
+  .nova-hero{box-shadow:0 24px 55px rgba(0,0,0,.32),0 0 32px rgba(20,145,205,.08)}
+  .playlist-section{box-shadow:0 12px 35px rgba(0,0,0,.12)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .track-card,.playlist-card,.nova-artist-card,.ghost-btn,.outline-btn,.primary-btn{will-change:transform}
+}
