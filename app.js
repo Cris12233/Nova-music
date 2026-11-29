@@ -379,6 +379,7 @@ function toggleFavorite(id){
 
   localStorage.setItem("nova_favorites",JSON.stringify(favoriteTracks));
   renderTracks();
+  renderRecommendations();
 }
 function renderFavorites(){
   const grid=$("favoritesGrid");
@@ -422,22 +423,62 @@ function renderLibraryFilters(){
 }
 
 
-function renderRecommendations(){
+let novaDiscoverMode="for-you";
+let novaDiscoverQuery="";
+
+function renderRecommendations(){renderNovaDiscover();}
+function renderNovaDiscover(){
  const grid=$("recommendGrid");if(!grid)return;
  const listened=new Set(historyEntries.map(item=>item.song_id));
  const seeds=tracks.filter(track=>favoriteTracks.includes(track.id)||listened.has(track.id));
  const artists=new Set(seeds.map(track=>(track.artist||"").trim().toLowerCase()).filter(Boolean));
- let candidates=tracks.filter(track=>!favoriteTracks.includes(track.id)&&!listened.has(track.id)&&artists.has((track.artist||"").trim().toLowerCase()));
- if(candidates.length<4)candidates=tracks.filter(track=>!favoriteTracks.includes(track.id)&&!listened.has(track.id));
- if(candidates.length<4)candidates=tracks.filter(track=>!favoriteTracks.includes(track.id));
- candidates=candidates.slice(0,8);
- if(!candidates.length){grid.innerHTML='<p class="muted-text">Ya exploraste toda la colección. Pronto habrá más descubrimientos.</p>';return;}
+ let candidates=[];
+ if(novaDiscoverMode==="new"){
+  candidates=tracks.slice(0,16);
+ }else if(novaDiscoverMode==="artists"){
+  const seen=new Set();
+  candidates=tracks.filter(track=>{
+   const name=(track.artist||"").trim().toLowerCase();
+   if(!name||seen.has(name))return false;
+   seen.add(name);return true;
+  }).slice(0,16);
+ }else if(novaDiscoverMode==="random"){
+  candidates=tracks.slice();
+  for(let i=candidates.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
+  candidates=candidates.slice(0,16);
+ }else{
+  candidates=tracks.filter(track=>!favoriteTracks.includes(track.id)&&!listened.has(track.id)&&artists.has((track.artist||"").trim().toLowerCase()));
+  if(candidates.length<4)candidates=tracks.filter(track=>!favoriteTracks.includes(track.id)&&!listened.has(track.id));
+  if(candidates.length<4)candidates=tracks.filter(track=>!favoriteTracks.includes(track.id));
+  if(!candidates.length)candidates=tracks.slice();
+  candidates=candidates.slice(0,16);
+ }
+ const query=novaDiscoverQuery.trim().toLocaleLowerCase("es");
+ if(query)candidates=candidates.filter(track=>(track.title+" "+(track.artist||"")+" "+(track.album||"")).toLocaleLowerCase("es").includes(query));
+ document.querySelectorAll("[data-discover-mode]").forEach(button=>{
+  const active=button.dataset.discoverMode===novaDiscoverMode;
+  button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active));
+ });
+ if(!tracks.length){grid.innerHTML='<p class="muted-text">La colección todavía no tiene canciones disponibles.</p>';return;}
+ if(!candidates.length){grid.innerHTML='<p class="muted-text">No encontramos canciones con esa búsqueda. Prueba con otro título o artista.</p>';return;}
  grid.innerHTML=candidates.map(track=>{
   const index=tracks.indexOf(track),cover=track.cover_url?'background-image:url(\''+escapeAttr(track.cover_url)+'\')':"";
-  return '<article class="track-card"><div class="cover" style="'+cover+'"><span class="cover-symbol" '+(track.cover_url?'style="display:none"':"")+' >♫</span><button class="card-play" data-recommend-play="'+index+'">▶</button></div><div class="track-info"><b>'+escapeHtml(track.title)+'</b><span>'+escapeHtml([track.artist||"Artista desconocido",track.album].filter(Boolean).join(" · "))+'</span><div class="track-actions"><button data-recommend-play="'+index+'">▶ Escuchar</button><button data-recommend-favorite="'+escapeAttr(track.id)+'">♡ Favorito</button></div></div></article>';
+  const isFavorite=favoriteTracks.includes(track.id);
+  return '<article class="track-card"><div class="cover" style="'+cover+'"><span class="cover-symbol" '+(track.cover_url?'style="display:none"':"")+' >♫</span><button class="card-play" data-discover-play="'+index+'" aria-label="Reproducir '+escapeAttr(track.title)+'">▶</button></div><div class="track-info"><b>'+escapeHtml(track.title)+'</b><span>'+escapeHtml([track.artist||"Artista desconocido",track.album].filter(Boolean).join(" · "))+'</span><div class="track-actions"><button data-discover-play="'+index+'">▶ Escuchar</button><button data-discover-favorite="'+escapeAttr(track.id)+'">'+(isFavorite?'❤️ Guardado':'♡ Favorito')+'</button></div></div></article>';
  }).join("");
- grid.querySelectorAll("[data-recommend-play]").forEach(button=>button.onclick=()=>playTrack(Number(button.dataset.recommendPlay)));
- grid.querySelectorAll("[data-recommend-favorite]").forEach(button=>button.onclick=()=>toggleFavorite(button.dataset.recommendFavorite));
+ grid.querySelectorAll("[data-discover-play]").forEach(button=>button.onclick=()=>playTrack(Number(button.dataset.discoverPlay)));
+ grid.querySelectorAll("[data-discover-favorite]").forEach(button=>button.onclick=()=>toggleFavorite(button.dataset.discoverFavorite));
+}
+function bindNovaDiscover(){
+ const search=$("discoverSearch");
+ if(search&&!search.dataset.bound){search.addEventListener("input",()=>{novaDiscoverQuery=search.value;renderNovaDiscover();});search.dataset.bound="1";}
+ document.querySelectorAll("[data-discover-mode]").forEach(button=>{
+  if(button.dataset.bound)return;
+  button.addEventListener("click",()=>{novaDiscoverMode=button.dataset.discoverMode;renderNovaDiscover();});
+  button.dataset.bound="1";
+ });
+ const shuffle=$("discoverShuffle");
+ if(shuffle&&!shuffle.dataset.bound){shuffle.addEventListener("click",()=>{novaDiscoverMode="random";renderNovaDiscover();});shuffle.dataset.bound="1";}
 }
 
 function artistProfileFor(name){
@@ -1083,7 +1124,7 @@ async function loadTracks(){
  if(!supabase){$("trackGrid").innerHTML='<div class="empty-state"><div class="empty-icon">⚙</div><h3>Falta conectar Supabase</h3><p>Abre README.txt y sigue los pasos para activar tu biblioteca musical.</p></div>';return}
  const {data,error}=await supabase.from("songs").select("id,title,artist,album,cover_url").order("created_at",{ascending:false});
  if(error){$("trackGrid").innerHTML=`<div class="empty-state"><h3>No se pudo cargar la biblioteca</h3><p>${escapeHtml(error.message)}</p></div>`;return}
- tracks=data||[];renderLibraryFilters();renderTracks();void loadArtistProfiles();
+ tracks=data||[];renderLibraryFilters();renderTracks();bindNovaDiscover();renderRecommendations();void loadArtistProfiles();
  void loadCommunityData();
 }
 
