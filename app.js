@@ -2232,5 +2232,5 @@ $("novaLyricsToggle")?.addEventListener("click",()=>{
  if(activeTrackId)void loadNovaLyrics(activeTrackId);
 });
 $("novaLyricsEdit")?.addEventListener("click",()=>{if(activeTrackId)void saveNovaLyrics(activeTrackId);});
-audio.addEventListener("timeupdate",syncNovaLyrics);
+for(const element of [audio,standbyAudio])element.addEventListener("timeupdate",syncNovaLyrics);
 void loadNovaCharts();
