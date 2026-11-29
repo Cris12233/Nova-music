@@ -2084,14 +2084,17 @@ for(const element of [audio,standbyAudio]){
   if(!target)return;
   event.preventDefault();
   close();
-  if(history.replaceState)history.replaceState(null,"",selector);
 
-  // Espera a que el menú se cierre y el navegador estabilice el layout
-  // antes de calcular la posición final de la sección.
+  // Calcula la posición después de cerrar el menú para alinear todas
+  // las secciones justo debajo de la barra superior, también en móvil.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-   target.scrollIntoView({
-    behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",
-    block:"start"
+   const topbar=document.querySelector(".topbar");
+   const offset=(topbar?.getBoundingClientRect().height||0)+16;
+   const top=Math.max(0,window.scrollY+target.getBoundingClientRect().top-offset);
+   if(history.replaceState)history.replaceState(null,"",selector);
+   window.scrollTo({
+    top,
+    behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"
    });
   }));
  }));
