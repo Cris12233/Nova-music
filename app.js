@@ -544,6 +544,28 @@ function renderHistory(){
  grid.innerHTML=entries.map(item=>'<article class="community-history-item"><div><b>'+escapeHtml(item.song.title)+'</b><span>'+escapeHtml(item.song.artist||"Artista desconocido")+'</span><small>Continuar desde '+time(Number(item.progress_seconds)||0)+'</small></div><button class="outline-btn" data-history-play="'+escapeAttr(item.song.id)+'" data-progress="'+Number(item.progress_seconds||0)+'">▶ Continuar</button></article>').join("");
  grid.querySelectorAll("[data-history-play]").forEach(button=>button.onclick=()=>{const index=tracks.findIndex(t=>t.id===button.dataset.historyPlay);if(index<0)return toast("Esta canción ya no está disponible.");pendingResumeSeconds=Number(button.dataset.progress)||0;playTrack(index);});
 }
+
+function renderNovaWrapped(){
+ const stats=$("novaWrappedStats"),feature=$("novaWrappedFeature");
+ if(!stats||!feature)return;
+ const entries=historyEntries.filter(item=>item.song);
+ const artists=new Map();
+ entries.forEach(item=>{
+  const name=(item.song.artist||"Artista desconocido").trim()||"Artista desconocido";
+  artists.set(name,(artists.get(name)||0)+1);
+ });
+ const topArtist=[...artists.entries()].sort((a,b)=>b[1]-a[1])[0];
+ const latest=entries[0]?.song;
+ stats.innerHTML='<div class="nova-wrapped-stat"><span>Favoritos guardados</span><strong>'+favoriteTracks.length+'</strong></div>'+
+  '<div class="nova-wrapped-stat"><span>Canciones en historial</span><strong>'+entries.length+'</strong></div>'+
+  '<div class="nova-wrapped-stat"><span>Artistas recientes</span><strong>'+artists.size+'</strong></div>';
+ feature.innerHTML=latest
+  ?'<span>Tu actividad más reciente</span><strong>'+escapeHtml(latest.title)+'</strong><small>'+escapeHtml(latest.artist||"Artista desconocido")+'</small><em>'+ (topArtist?'Artista más presente en tu historial reciente: '+escapeHtml(topArtist[0]):'')+'</em>'
+  :'<span>Tu sonido reciente</span><strong>Escucha y guarda canciones para crear tu resumen.</strong>';
+}
+const novaWrappedGenerate=$("novaWrappedGenerate");
+if(novaWrappedGenerate)novaWrappedGenerate.onclick=()=>{renderNovaWrapped();toast("Tu resumen NOVA está actualizado.");};
+
 function renderNotifications(items){
  const list=$("notificationsList");if(!list)return;
  $("notificationCount").textContent=String(items.filter(x=>!x.read_at).length);
@@ -572,7 +594,7 @@ async function loadCommunityData(){
   supabase.from("nova_listening_history").select("song_id,progress_seconds,updated_at,song:songs(id,title,artist,album,cover_url)").order("updated_at",{ascending:false}).limit(12),
   supabase.from("nova_notifications").select("id,title,body,created_at,read_at,song_id").order("created_at",{ascending:false}).limit(30)
  ]);
- if(h.error)console.warn("NOVA history:",h.error.message);else{historyEntries=h.data||[];renderHistory();renderRecommendations();}
+ if(h.error)console.warn("NOVA history:",h.error.message);else{historyEntries=h.data||[];renderHistory();renderRecommendations();renderNovaWrapped();}
  if(n.error)console.warn("NOVA notifications:",n.error.message);else renderNotifications(n.data||[]);
 }
 async function toggleCommentLike(commentId,liked,songId){
