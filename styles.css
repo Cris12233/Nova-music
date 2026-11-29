@@ -3863,3 +3863,9 @@ footer .storage-credit a{color:#55d9ff}
 .nova-wrapped-note{color:#8395aa;font-size:.72rem;line-height:1.55;margin:14px 0}
 .nova-wrapped-refresh{border-color:#299eea55;color:#cceeff}
 @media(max-width:560px){.nova-wrapped-stats{gap:8px}.nova-wrapped-stat{padding:13px 10px}.nova-wrapped-stat span{font-size:.65rem}.nova-wrapped-top{align-items:flex-start}.nova-wrapped-mark{width:48px;height:48px;flex-basis:48px;border-radius:14px}}
+
+.nova-wrapped-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.nova-wrapped-share{border:1px solid #258fe9;background:linear-gradient(120deg,#087ec9,#3154c8);color:#fff;border-radius:30px;padding:11px 18px;font-size:12px;font-weight:700;box-shadow:0 8px 24px #087ec933;transition:.22s}
+.nova-wrapped-share:hover{transform:translateY(-2px);box-shadow:0 12px 30px #087ec955}
+.nova-wrapped-download{border-color:#8bcaff40;color:#cceeff}
+@media(max-width:560px){.nova-wrapped-actions{display:grid;grid-template-columns:1fr}.nova-wrapped-actions button{width:100%}}
