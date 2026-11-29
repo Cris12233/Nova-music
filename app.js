@@ -606,7 +606,7 @@ async function createNovaWrappedCard(){
   ctx.fillStyle="#a8c5dd";ctx.font="700 20px Arial";ctx.fillText(item[0],x+24,520);
   ctx.fillStyle="#ffffff";ctx.font="700 68px Arial";ctx.fillText(String(item[1]),x+24,615);
  });
- rounded(76,720,928,300,28,"rgba(16,49,78,.72)","rgba(88,187,255,.38)");
+ rounded(76,720,928,360,28,"rgba(16,49,78,.72)","rgba(88,187,255,.38)");
  ctx.fillStyle="#8bdcff";ctx.font="700 22px Arial";ctx.fillText("TU CANCIÓN MÁS RECIENTE",112,780);
  ctx.fillStyle="#ffffff";ctx.font="700 42px Arial";
  ctx.fillText(fit(latest?.title||"Tu próxima canción favorita",820,"700 42px Arial"),112,850);
