@@ -2098,3 +2098,131 @@ for(const element of [audio,standbyAudio]){
  document.addEventListener("click",event=>{if(!panel.hidden&&!panel.contains(event.target)&&!toggle.contains(event.target))close();});
  document.addEventListener("keydown",event=>{if(event.key==="Escape")close();});
 })();
+
+
+// NOVA MUSIC 3.0 — Charts, follows, lyrics and equalizer.
+let novaChartPeriod="7",novaCurrentLyrics=[],novaAudioContext=null,novaAudioGraph=null;
+async function loadNovaCharts(){
+ const songs=$("novaPublicSongCharts"),artists=$("novaPublicArtistCharts");
+ if(!songs||!artists||!supabase)return;
+ songs.innerHTML='<p class="muted-text">Cargando rankings…</p>';
+ artists.innerHTML='<p class="muted-text">Cargando artistas…</p>';
+ const {data,error}=await supabase.from("nova_public_charts").select("song_id,title,artist,album,plays_all_time,plays_7d,plays_30d").order(novaChartPeriod==="7"?"plays_7d":novaChartPeriod==="30"?"plays_30d":"plays_all_time",{ascending:false}).limit(10);
+ if(error){songs.innerHTML='<p class="muted-text">No se pudieron cargar los rankings. Comprueba la migración NOVA 3.0 de Supabase.</p>';artists.innerHTML="";return;}
+ const rows=data||[],field=novaChartPeriod==="7"?"plays_7d":novaChartPeriod==="30"?"plays_30d":"plays_all_time";
+ const ranked=rows.filter(x=>Number(x[field])>0);
+ songs.innerHTML=ranked.length?ranked.map((x,i)=>'<div class="nova-v3-rank"><b>'+String(i+1).padStart(2,"0")+'</b><span><strong>'+escapeHtml(x.title)+'</strong><small>'+escapeHtml(x.artist||"Artista desconocido")+'</small></span><em>'+Number(x[field]).toLocaleString("es-MX")+'</em></div>').join(""):'<p class="muted-text">Todavía no hay reproducciones registradas.</p>';
+ const map=new Map();ranked.forEach(x=>{const name=(x.artist||"").trim();if(!name)return;const key=name.toLowerCase(),v=map.get(key)||{name,plays:0};v.plays+=Number(x[field])||0;map.set(key,v);});
+ const top=[...map.values()].sort((a,b)=>b.plays-a.plays).slice(0,10);
+ artists.innerHTML=top.length?top.map((x,i)=>'<div class="nova-v3-rank"><b>'+String(i+1).padStart(2,"0")+'</b><span><strong>'+escapeHtml(x.name)+'</strong><small>Artista</small></span><em>'+x.plays.toLocaleString("es-MX")+'</em></div>').join(""):'<p class="muted-text">Todavía no hay artistas con reproducciones.</p>';
+}
+async function loadNovaFollows(){
+ const box=$("novaFollowingList");if(!box||!supabase)return;
+ if(!currentSession||!memberApproved){box.innerHTML='<p class="muted-text">Inicia sesión para consultar tus artistas seguidos.</p>';return;}
+ const {data,error}=await supabase.from("nova_artist_follows").select("artist_name,created_at").order("created_at",{ascending:false});
+ if(error){box.innerHTML='<p class="muted-text">No se pudieron cargar tus artistas. Comprueba la migración NOVA 3.0.</p>';return;}
+ box.innerHTML=data?.length?data.map(x=>'<button class="nova-follow-chip" data-open-follow="'+escapeAttr(x.artist_name)+'">'+escapeHtml(x.artist_name)+' <span>↗</span></button>').join(""):'<p class="muted-text">Todavía no sigues artistas. Abre un perfil y pulsa Seguir.</p>';
+ box.querySelectorAll("[data-open-follow]").forEach(b=>b.onclick=()=>openArtistProfile(b.dataset.openFollow));
+}
+async function toggleNovaFollow(name,button){
+ if(!currentSession||!memberApproved)return toast("Inicia sesión con una cuenta aprobada para seguir artistas.");
+ const {data,error}=await supabase.from("nova_artist_follows").select("id").eq("user_id",currentSession.user.id).eq("artist_name",name).maybeSingle();
+ if(error)return toast("No se pudo consultar el seguimiento. Comprueba la migración NOVA 3.0.");
+ if(data){
+  const result=await supabase.from("nova_artist_follows").delete().eq("id",data.id);
+  if(result.error)return toast("No se pudo dejar de seguir al artista.");
+  button.textContent="＋ Seguir artista";
+ }else{
+  const result=await supabase.from("nova_artist_follows").insert({user_id:currentSession.user.id,artist_name:name});
+  if(result.error)return toast("No se pudo seguir al artista.");
+  button.textContent="✓ Siguiendo";
+ }
+ void loadNovaFollows();
+}
+async function loadNovaArtistInsights(name,container){
+ if(!container||!supabase)return;
+ container.innerHTML='<p class="muted-text">Cargando estadísticas…</p>';
+ const {data,error}=await supabase.from("nova_public_charts").select("title,plays_all_time,plays_7d,plays_30d").ilike("artist",name);
+ if(error){container.innerHTML='<p class="muted-text">Estadísticas no disponibles.</p>';return;}
+ const rows=data||[],total=rows.reduce((n,x)=>n+Number(x.plays_all_time||0),0),week=rows.reduce((n,x)=>n+Number(x.plays_7d||0),0);
+ const badges=[];
+ if(total>=1)badges.push("🎧 Primeras reproducciones");
+ if(total>=100)badges.push("⚡ 100 reproducciones");
+ if(total>=1000)badges.push("🔥 1,000 reproducciones");
+ if(total>=10000)badges.push("🏆 10,000 reproducciones");
+ container.innerHTML='<div class="nova-v3-artist-stats"><span><b>'+total.toLocaleString("es-MX")+'</b> reproducciones históricas</span><span><b>'+week.toLocaleString("es-MX")+'</b> últimos 7 días</span><span><b>'+rows.length+'</b> canciones</span></div><h4>Insignias</h4><div class="nova-v3-badges">'+(badges.length?badges.map(x=>'<span>'+x+'</span>').join(""):'<small class="muted-text">Las insignias aparecerán al alcanzar hitos de reproducciones.</small>')+'</div>';
+}
+async function loadNovaLyrics(songId){
+ const panel=$("novaLyricsPanel");if(!panel)return;
+ novaCurrentLyrics=[];
+ if(!songId){panel.innerHTML='<p class="muted-text">Selecciona una canción.</p>';return;}
+ const {data,error}=await supabase.from("nova_song_lyrics").select("lyrics").eq("song_id",songId).maybeSingle();
+ if(error){panel.innerHTML='<p class="muted-text">Letras no disponibles. Comprueba la migración NOVA 3.0.</p>';return;}
+ const raw=data?.lyrics||"";
+ novaCurrentLyrics=raw.split("\n").map(line=>{const m=line.match(/^\[(\d{1,2}):(\d{2}(?:\.\d+)?)\]\s*(.*)$/);return m?{time:Number(m[1])*60+Number(m[2]),text:m[3]}:{time:null,text:line};});
+ renderNovaLyrics();
+}
+function renderNovaLyrics(){
+ const panel=$("novaLyricsPanel");if(!panel)return;
+ const lines=novaCurrentLyrics.filter(x=>x.text.trim());
+ panel.innerHTML=lines.length?lines.map((x,i)=>'<p data-lyric-line="'+i+'" class="'+(x.time===null?"nova-lyric-plain":"")+'">'+escapeHtml(x.text)+'</p>').join(""):'<p class="muted-text">Todavía no hay letras para esta canción.</p>';
+}
+function syncNovaLyrics(){
+ if(!audio||!novaCurrentLyrics.length)return;
+ const timed=novaCurrentLyrics.filter(x=>x.time!==null);if(!timed.length)return;
+ let active=-1;timed.forEach((x,i)=>{if(x.time<=audio.currentTime)active=i;});
+ const panel=$("novaLyricsPanel");if(!panel)return;
+ const nodes=[...panel.querySelectorAll("[data-lyric-line]")],line=novaCurrentLyrics.filter(x=>x.text.trim());
+ const lyric=line.filter(x=>x.time!==null)[active];
+ nodes.forEach((node,i)=>node.classList.toggle("active",!!lyric&&line[i]===lyric));
+ const current=nodes.find(node=>node.classList.contains("active"));if(current&&panel.dataset.activeLine!==String(active)){panel.dataset.activeLine=String(active);current.scrollIntoView({block:"nearest",behavior:"smooth"});}
+}
+async function saveNovaLyrics(songId){
+ if(!adminVerified||!currentSession)return toast("Solo el administrador puede editar letras.");
+ const value=prompt("Pega las letras. Para sincronizarlas usa [mm:ss] al inicio de cada línea.", "");
+ if(value===null)return;
+ const {error}=await supabase.from("nova_song_lyrics").upsert({song_id:songId,lyrics:value,updated_by:currentSession.user.id,updated_at:new Date().toISOString()},{onConflict:"song_id"});
+ if(error)return toast("No se pudieron guardar las letras. Comprueba la migración NOVA 3.0.");
+ await loadNovaLyrics(songId);toast("Letras guardadas.");
+}
+function setupNovaEqualizer(){
+ if(novaAudioGraph||!window.AudioContext&&!window.webkitAudioContext)return;
+ try{
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  novaAudioContext=new Ctx();
+  const connect=element=>{
+   element.crossOrigin="anonymous";
+   const source=novaAudioContext.createMediaElementSource(element);
+   const low=novaAudioContext.createBiquadFilter();low.type="lowshelf";low.frequency.value=250;
+   const mid=novaAudioContext.createBiquadFilter();mid.type="peaking";mid.frequency.value=1000;mid.Q.value=.8;
+   const high=novaAudioContext.createBiquadFilter();high.type="highshelf";high.frequency.value=4000;
+   source.connect(low);low.connect(mid);mid.connect(high);high.connect(novaAudioContext.destination);
+   return {low,mid,high};
+  };
+  novaAudioGraph={main:connect(audio),standby:connect(standbyAudio)};
+  document.querySelectorAll("[data-eq-band]").forEach(input=>input.addEventListener("input",()=>{
+   const key=input.dataset.eqBand,value=Number(input.value);
+   Object.values(novaAudioGraph).forEach(graph=>graph[key].gain.value=value);
+   const label=$("novaEqValue"+key);if(label)label.textContent=(value>0?"+":"")+value+" dB";
+  }));
+ }catch(error){novaAudioGraph=null;console.warn("NOVA EQ:",error);}
+}
+document.querySelectorAll("[data-chart-period]").forEach(button=>button.addEventListener("click",()=>{
+ novaChartPeriod=button.dataset.chartPeriod;
+ document.querySelectorAll("[data-chart-period]").forEach(b=>b.classList.toggle("active",b===button));
+ void loadNovaCharts();
+}));
+$("novaEqToggle")?.addEventListener("click",()=>{
+ const panel=$("novaEqPanel");if(!panel)return;
+ panel.classList.toggle("hidden");
+ setupNovaEqualizer();
+ if(novaAudioContext?.state==="suspended")void novaAudioContext.resume();
+});
+$("novaLyricsToggle")?.addEventListener("click",()=>{
+ const panel=$("novaLyricsWrap");if(!panel)return;
+ panel.classList.toggle("hidden");
+ if(activeTrackId)void loadNovaLyrics(activeTrackId);
+});
+$("novaLyricsEdit")?.addEventListener("click",()=>{if(activeTrackId)void saveNovaLyrics(activeTrackId);});
+audio.addEventListener("timeupdate",syncNovaLyrics);
+void loadNovaCharts();
