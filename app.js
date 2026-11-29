@@ -417,83 +417,10 @@ function renderLibraryFilters(){
  };
  fill("artistFilter",unique("artist"),"Todos los artistas");
  fill("albumFilter",unique("album"),"Todos los álbumes");
- updateNovaRadioArtists();
  const sort=$("sortFilter");
  if(sort&&!sort.dataset.bound){sort.addEventListener("change",renderTracks);sort.dataset.bound="1";}
 }
 
-
-function updateNovaRadioArtists(){
- const select=$("novaRadioArtist");if(!select)return;
- const previous=select.value;
- const names=[...new Set(tracks.map(track=>(track.artist||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es",{sensitivity:"base"}));
- select.innerHTML='<option value="">Selecciona un artista</option>'+names.map(name=>'<option value="'+escapeAttr(name)+'">'+escapeHtml(name)+'</option>').join("");
- select.value=names.includes(previous)?previous:"";
-}
-function updateNovaRadioControls(active){
- const start=$("novaRadioStart"),stop=$("novaRadioStop"),mode=$("novaRadioMode"),artist=$("novaRadioArtist");
- if(start)start.disabled=active||!tracks.length;
- if(stop)stop.disabled=!active;
- if(mode)mode.disabled=active;
- if(artist)artist.disabled=active||mode?.value!=="artist";
-}
-async function startNovaRadio(){
- const status=$("novaRadioStatus");
- const start=$("novaRadioStart");
- const setStatus=message=>{if(status)status.textContent=message;};
- if(!memberApproved){setStatus("Inicia sesión con una cuenta aprobada para escuchar NOVA Radio.");toast("Necesitas una cuenta aprobada.");return;}
- if(!tracks.length){setStatus("No se encontraron canciones en la biblioteca. Actualiza la página e inténtalo de nuevo.");toast("No hay canciones disponibles.");return;}
- const mode=$("novaRadioMode")?.value||"discover";
- let pool=tracks.slice();
- let stationLabel="Descubrimiento · toda la colección";
- if(mode==="artist"){
-  const selected=$("novaRadioArtist")?.value||"";
-  if(!selected){setStatus("Selecciona un artista para iniciar su estación.");toast("Selecciona un artista.");return;}
-  pool=pool.filter(track=>(track.artist||"").trim().toLocaleLowerCase("es")===selected.toLocaleLowerCase("es"));
-  stationLabel="Radio de "+selected;
- }
- if(!pool.length){setStatus("No hay canciones disponibles para esa estación.");toast("No hay canciones para ese artista.");return;}
- if(start)start.disabled=true;
- setStatus("Conectando con NOVA MUSIC y preparando la primera canción…");
- try{
-  for(let i=pool.length-1;i>0;i--){
-   const j=Math.floor(Math.random()*(i+1));
-   [pool[i],pool[j]]=[pool[j],pool[i]];
-  }
-  playQueue=pool;
-  queueIndex=0;
-  repeatQueue=true;
-  shuffleQueue=false;
-  $("shuffleBtn").style.opacity="0.5";
-  $("repeatBtn").style.opacity="1";
-  renderQueue();
-  const firstIndex=tracks.findIndex(track=>String(track.id)===String(pool[0].id));
-  if(firstIndex<0)throw new Error("No se pudo localizar la primera canción en la biblioteca.");
-  const started=await playTrack(firstIndex);
-  if(!started)throw lastPlaybackError||new Error("El reproductor no pudo iniciar la primera canción. Revisa la sesión o vuelve a intentarlo.");
-  setStatus(stationLabel+" · "+pool.length+" "+(pool.length===1?"canción":"canciones")+". La estación se repetirá después de recorrer toda la selección.");
-  updateNovaRadioControls(true);
-  toast("NOVA Radio está reproduciendo música");
- }catch(error){
-  playQueue=[];
-  queueIndex=-1;
-  repeatQueue=false;
-  renderQueue();
-  updateNovaRadioControls(false);
-  setStatus("No se pudo iniciar NOVA Radio: "+(error?.message||"Error desconocido")+". Inténtalo de nuevo.");
-  toast(error?.message||"No se pudo iniciar NOVA Radio.");
- }
-}
-function stopNovaRadio(){
- if(!$("novaRadioStop")||$("novaRadioStop").disabled)return;
- playQueue=[];
- queueIndex=-1;
- repeatQueue=false;
- renderQueue();
- $("novaRadioStatus").textContent="NOVA Radio está detenida. Tu reproducción actual puede terminar normalmente.";
- updateNovaRadioControls(false);
- toast("NOVA Radio detenida");
-}
 
 function renderRecommendations(){
  const grid=$("recommendGrid");if(!grid)return;
@@ -931,16 +858,6 @@ $("volume").oninput=()=>{
  }else audio.volume=masterVolume;
 };
 
-const novaRadioMode=$("novaRadioMode");
-if(novaRadioMode)novaRadioMode.addEventListener("change",()=>{
- const artist=$("novaRadioArtist");
- if(artist)artist.disabled=novaRadioMode.value!=="artist";
-});
-const novaRadioStartButton=$("novaRadioStart");
-if(novaRadioStartButton)novaRadioStartButton.onclick=()=>{const status=$("novaRadioStatus");if(status)status.textContent="NOVA Radio recibió tu solicitud. Preparando estación…";void startNovaRadio();};
-const novaRadioStopButton=$("novaRadioStop");
-if(novaRadioStopButton)novaRadioStopButton.onclick=stopNovaRadio;
-
 $("search").oninput=()=>{libraryVisibleCount=30;renderTracks();};
 
 async function deleteSong(songId){
@@ -1057,7 +974,7 @@ async function loadTracks(){
  if(!supabase){$("trackGrid").innerHTML='<div class="empty-state"><div class="empty-icon">⚙</div><h3>Falta conectar Supabase</h3><p>Abre README.txt y sigue los pasos para activar tu biblioteca musical.</p></div>';return}
  const {data,error}=await supabase.from("songs").select("id,title,artist,album,cover_url").order("created_at",{ascending:false});
  if(error){$("trackGrid").innerHTML=`<div class="empty-state"><h3>No se pudo cargar la biblioteca</h3><p>${escapeHtml(error.message)}</p></div>`;return}
- tracks=data||[];renderLibraryFilters();renderTracks();updateNovaRadioControls(false);void loadArtistProfiles();
+ tracks=data||[];renderLibraryFilters();renderTracks();void loadArtistProfiles();
  void loadCommunityData();
 }
 
