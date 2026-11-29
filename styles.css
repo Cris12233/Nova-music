@@ -3734,3 +3734,9 @@ footer .brand-mark{background:linear-gradient(145deg,#8cdbff,#714bdb);color:#fff
  border:1px solid rgba(72,166,255,.28);border-radius:8px;padding:6px 8px;
  color:#eaf8ff;background:#0b1726;font:600 11px "DM Sans",sans-serif;
 }
+
+
+/* Crédito discreto a Evogb Storage */
+footer .storage-credit{flex-basis:100%;text-align:center;font-size:11px;line-height:1.7;color:#8297aa}
+footer .storage-credit a{color:#55cfff;text-decoration:none;font-weight:700;transition:color .2s ease,text-shadow .2s ease}
+footer .storage-credit a:hover{color:#a7eaff;text-shadow:0 0 12px rgba(72,166,255,.45)}
