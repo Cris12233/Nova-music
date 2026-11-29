@@ -416,7 +416,8 @@ function renderLibraryFilters(){
   if(!select.dataset.bound){select.addEventListener("change",()=>{libraryVisibleCount=libraryPageSize;renderTracks();});select.dataset.bound="1";}
  };
  fill("artistFilter",unique("artist"),"Todos los artistas");
- fill("albumFilter",unique("album"),"Todos los álbumes");\n updateNovaRadioArtists();
+ fill("albumFilter",unique("album"),"Todos los álbumes");
+ updateNovaRadioArtists();
  const sort=$("sortFilter");
  if(sort&&!sort.dataset.bound){sort.addEventListener("change",renderTracks);sort.dataset.bound="1";}
 }
@@ -476,7 +477,8 @@ function stopNovaRadio(){
  updateNovaRadioControls(false);
  toast("NOVA Radio detenida");
 }
-\nfunction renderRecommendations(){
+
+function renderRecommendations(){
  const grid=$("recommendGrid");if(!grid)return;
  const listened=new Set(historyEntries.map(item=>item.song_id));
  const seeds=tracks.filter(track=>favoriteTracks.includes(track.id)||listened.has(track.id));
@@ -885,7 +887,8 @@ if(novaRadioMode)novaRadioMode.addEventListener("change",()=>{
 });
 $("novaRadioStart")?.addEventListener("click",startNovaRadio);
 $("novaRadioStop")?.addEventListener("click",stopNovaRadio);
-\n$("search").oninput=()=>{libraryVisibleCount=30;renderTracks();};
+
+$("search").oninput=()=>{libraryVisibleCount=30;renderTracks();};
 
 async function deleteSong(songId){
  if(!adminVerified||!currentSession)return toast("Solo el administrador puede eliminar canciones.");
