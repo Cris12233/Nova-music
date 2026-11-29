@@ -3845,3 +3845,21 @@ footer .storage-credit a{color:#55d9ff}
 @media(prefers-reduced-motion:no-preference){
   .track-card,.playlist-card,.nova-artist-card,.ghost-btn,.outline-btn,.primary-btn{will-change:transform}
 }
+
+/* NOVA Wrapped — resumen personal */
+.nova-wrapped-section{position:relative;overflow:hidden;border:1px solid rgba(66,190,255,.22);border-radius:24px;background:radial-gradient(ellipse at 90% 0%,rgba(0,153,255,.2),transparent 42%),linear-gradient(135deg,#101827 0%,#080d18 68%,#10152a 100%);padding:clamp(22px,4vw,38px);box-shadow:0 22px 60px rgba(0,0,0,.2)}
+.nova-wrapped-top{display:flex;justify-content:space-between;align-items:center;gap:18px}
+.nova-wrapped-top h2{margin:8px 0 5px;font:700 clamp(1.7rem,4vw,2.5rem) "Space Grotesk",sans-serif;letter-spacing:-.055em;color:#f3f9ff}
+.nova-wrapped-top p:not(.eyebrow){margin:0;color:#9eafc4}
+.nova-wrapped-mark{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(145deg,#23b9ff,#1655ce);color:white;font:800 30px "Space Grotesk";box-shadow:0 0 34px #168dff55}
+.nova-wrapped-mark span{font-size:12px;margin-left:-12px;margin-top:-23px}
+.nova-wrapped-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:26px 0 14px}
+.nova-wrapped-stat{padding:18px;border:1px solid #8bcaff20;border-radius:16px;background:#ffffff08;min-width:0}
+.nova-wrapped-stat span,.nova-wrapped-feature span{display:block;color:#9eb4ca;font-size:.75rem;font-weight:700;letter-spacing:.04em}
+.nova-wrapped-stat strong{display:block;margin-top:8px;color:#f4fbff;font:700 clamp(1.7rem,4vw,2.4rem) "Space Grotesk"}
+.nova-wrapped-feature{display:grid;gap:6px;padding:20px;border-radius:17px;background:linear-gradient(110deg,#0879c733,#5d43c222);border:1px solid #59baff26}
+.nova-wrapped-feature strong{font:700 clamp(1.1rem,3vw,1.55rem) "Space Grotesk";color:#fff;overflow-wrap:anywhere}
+.nova-wrapped-feature small,.nova-wrapped-feature em{color:#b4c8dc;font-size:.82rem;font-style:normal}
+.nova-wrapped-note{color:#8395aa;font-size:.72rem;line-height:1.55;margin:14px 0}
+.nova-wrapped-refresh{border-color:#299eea55;color:#cceeff}
+@media(max-width:560px){.nova-wrapped-stats{gap:8px}.nova-wrapped-stat{padding:13px 10px}.nova-wrapped-stat span{font-size:.65rem}.nova-wrapped-top{align-items:flex-start}.nova-wrapped-mark{width:48px;height:48px;flex-basis:48px;border-radius:14px}}
