@@ -2065,3 +2065,20 @@ for(const element of [audio,standbyAudio]){
   $("fullPlay").textContent=audio.paused?"▶":"Ⅱ";
  });
 }
+
+
+// Menú desplegable principal: navegación rápida a todas las secciones.
+(()=>{
+ const toggle=$("novaMenuToggle"),panel=$("novaMenuPanel");
+ if(!toggle||!panel)return;
+ const close=()=>{panel.hidden=true;toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Abrir menú de navegación");};
+ toggle.addEventListener("click",()=>{
+  const opening=panel.hidden;
+  panel.hidden=!opening;
+  toggle.setAttribute("aria-expanded",String(opening));
+  toggle.setAttribute("aria-label",opening?"Cerrar menú de navegación":"Abrir menú de navegación");
+ });
+ panel.querySelectorAll("a").forEach(link=>link.addEventListener("click",close));
+ document.addEventListener("click",event=>{if(!panel.hidden&&!panel.contains(event.target)&&!toggle.contains(event.target))close();});
+ document.addEventListener("keydown",event=>{if(event.key==="Escape")close();});
+})();

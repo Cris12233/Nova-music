@@ -24,7 +24,19 @@
     <div class="top-actions">
       <span class="live-dot"></span><span class="small-label">MÚSICA INÉDITA</span>
       <button class="ghost-btn" id="adminOpen">Panel de artista</button>
+      <button class="nova-menu-toggle" id="novaMenuToggle" type="button" aria-label="Abrir menú de navegación" aria-expanded="false" aria-controls="novaMenuPanel"><span></span><span></span><span></span></button>
     </div>
+    <nav class="nova-menu-panel" id="novaMenuPanel" aria-label="Secciones de NOVA MUSIC" hidden>
+      <p class="nova-menu-caption">EXPLORA NOVA MUSIC</p>
+      <a href="#library"><span>♫</span><span><b>Biblioteca</b><small>Toda la música</small></span></a>
+      <a href="#discoverSection"><span>✦</span><span><b>NOVA Discover</b><small>Encuentra nuevos sonidos</small></span></a>
+      <a href="#artistSection"><span>♬</span><span><b>Artistas</b><small>Explora por artista</small></span></a>
+      <a href="#favoritesSection"><span>♡</span><span><b>Mis favoritos</b><small>Canciones guardadas</small></span></a>
+      <a href="#historySection"><span>◷</span><span><b>Historial</b><small>Lo que has escuchado</small></span></a>
+      <a href="#novaWrappedSection"><span>▣</span><span><b>Mi resumen NOVA</b><small>Tu actividad musical</small></span></a>
+      <a href="#notificationsSection"><span>♧</span><span><b>Notificaciones</b><small>Tus novedades</small></span></a>
+      <a href="#playlistsSection"><span>☷</span><span><b>Mis playlists</b><small>Tus listas personales</small></span></a>
+    </nav>
   </header>
 
 
@@ -172,7 +184,7 @@
       </div>
     </section>
     <section class="playlist-section community-section" id="notificationsSection"><div class="section-head compact"><div><p class="eyebrow">NOVEDADES</p><h2>Notificaciones <span class="count" id="notificationCount">0</span></h2></div></div><div id="notificationsList" class="community-notifications"><p class="muted-text">Todavía no tienes notificaciones.</p></div></section>
-    <section class="playlist-section">
+    <section class="playlist-section" id="playlistsSection">
       <div class="section-head compact"><div><p class="eyebrow">TU ESPACIO PERSONAL</p><h2>Mis playlists</h2></div><button class="outline-btn" id="newPlaylist">＋ Crear playlist</button></div>
       <div id="playlistGrid" class="playlist-grid"><p class="muted-text">Todavía no tienes playlists. Crea una para guardar tus favoritas.</p></div>
     </section>
@@ -321,27 +333,7 @@
   </script>
   <script type="module" src="app.js"></script>
 
-<nav class="nova-bottom-nav" aria-label="Navegación principal">
-  <a href="#" class="nav-item active">
-    <span>⌂</span>
-    <small>Inicio</small>
-  </a>
 
-  <a href="#library" class="nav-item">
-    <span>♫</span>
-    <small>Explorar</small>
-  </a>
-
-  <a href="#favoritesSection" class="nav-item">
-    <span>♥</span>
-    <small>Favoritos</small>
-  </a>
-
-  <a href="#playlistGrid" class="nav-item">
-    <span>▣</span>
-    <small>Playlists</small>
-  </a>
-</nav>
   
 </body>
 </html>

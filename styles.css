@@ -3886,3 +3886,26 @@ footer .storage-credit a{color:#55d9ff}
 .nova-discover-search input{width:100%;min-width:0;border:0!important;outline:0;background:transparent!important;color:#effaff!important;padding:11px 0;font:500 11px "DM Sans",sans-serif}
 .nova-discover-search:focus-within{border-color:#39c8ff;box-shadow:0 0 0 3px rgba(57,200,255,.1)}
 @media(max-width:760px){.nova-discover-heading{align-items:flex-start;flex-direction:column}.nova-discover-tools{grid-template-columns:1fr}.nova-discover-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.nova-discover-tabs button{padding:9px 5px;font-size:10px}.nova-discover-shuffle{width:100%}}
+
+
+/* Menú desplegable principal NOVA */
+.topbar{z-index:100}
+.top-actions{position:relative}
+.nova-menu-toggle{width:43px;height:43px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;border:1px solid rgba(71,194,255,.28);border-radius:13px;background:rgba(16,42,62,.72);cursor:pointer;transition:.22s}
+.nova-menu-toggle:hover,.nova-menu-toggle[aria-expanded="true"]{border-color:#42caff;background:rgba(19,91,126,.3);box-shadow:0 0 22px rgba(35,180,255,.17)}
+.nova-menu-toggle span{display:block;width:18px;height:2px;border-radius:4px;background:#c9f3ff;transition:transform .2s,opacity .2s}
+.nova-menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(7px) rotate(45deg)}
+.nova-menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0}
+.nova-menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-7px) rotate(-45deg)}
+.nova-menu-panel{position:absolute;right:max(4vw,18px);top:calc(100% + 10px);width:min(330px,calc(100vw - 28px));padding:14px;border:1px solid rgba(70,190,255,.25);border-radius:20px;background:rgba(7,17,29,.97);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 22px 65px rgba(0,0,0,.52),0 0 35px rgba(0,143,220,.12);max-height:min(75vh,620px);overflow-y:auto;animation:novaMenuIn .18s ease-out}
+.nova-menu-panel[hidden]{display:none}
+.nova-menu-caption{margin:4px 10px 10px;color:#5fcff3;font-size:9px;font-weight:800;letter-spacing:2px}
+.nova-menu-panel a{display:flex;align-items:center;gap:13px;padding:11px 12px;border-radius:13px;color:#dceefa;text-decoration:none;transition:background .18s,transform .18s}
+.nova-menu-panel a:hover{background:linear-gradient(100deg,rgba(14,145,207,.2),rgba(24,191,204,.08));transform:translateX(2px)}
+.nova-menu-panel a>span:first-child{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:rgba(40,157,210,.13);color:#65d9f5;font-size:19px}
+.nova-menu-panel a b,.nova-menu-panel a small{display:block}
+.nova-menu-panel a b{font-size:12px;font-weight:700}
+.nova-menu-panel a small{margin-top:3px;color:#829daf;font-size:10px}
+@keyframes novaMenuIn{from{opacity:0;transform:translateY(-7px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:600px){.topbar{padding:0 16px}.top-actions{gap:8px}.top-actions .small-label{display:none}.nova-menu-panel{right:0}}
+@media(prefers-reduced-motion:reduce){.nova-menu-panel{animation:none}}
