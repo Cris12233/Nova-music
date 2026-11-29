@@ -116,12 +116,21 @@
     </section>
     
     <section class="playlist-section nova-discover-section" id="discoverSection">
-      <div class="section-head compact">
-        <div><p class="eyebrow">SELECCIÓN NOVA</p><h2>Recomendadas para ti</h2></div>
-        <span class="muted-text">Según tus favoritos e historial</span>
+      <div class="nova-discover-heading">
+        <div><p class="eyebrow">DESCUBRIMIENTO INTELIGENTE</p><h2>NOVA <span>DISCOVER</span></h2><p>Encuentra tu próximo sonido favorito dentro de la colección.</p></div>
+        <button class="outline-btn nova-discover-shuffle" id="discoverShuffle" type="button">⤨ Sorpréndeme</button>
+      </div>
+      <div class="nova-discover-tools">
+        <div class="nova-discover-tabs" role="group" aria-label="Explorar música">
+          <button type="button" data-discover-mode="for-you" class="active" aria-pressed="true">Para ti</button>
+          <button type="button" data-discover-mode="new" aria-pressed="false">Nuevas</button>
+          <button type="button" data-discover-mode="artists" aria-pressed="false">Por artista</button>
+          <button type="button" data-discover-mode="random" aria-pressed="false">Aleatorio</button>
+        </div>
+        <label class="nova-discover-search" for="discoverSearch"><span>⌕</span><input id="discoverSearch" type="search" placeholder="Buscar en Discover por canción o artista…" autocomplete="off"></label>
       </div>
       <div id="recommendGrid" class="track-grid">
-        <p class="muted-text">Escucha y guarda canciones para recibir recomendaciones.</p>
+        <p class="muted-text">Escucha y guarda canciones para personalizar tus descubrimientos.</p>
       </div>
     </section>
     <section class="playlist-section nova-artist-section" id="artistSection">
