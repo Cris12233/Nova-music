@@ -3922,6 +3922,10 @@ footer .storage-credit a{color:#55d9ff}
 }
 
 
-/* NOVA MUSIC - Navegación precisa entre secciones */
-html{scroll-behavior:auto;}
-#library,#discoverSection,#artistSection,#favoritesSection,#historySection,#novaWrappedSection,#notificationsSection,#playlistsSection{scroll-margin-top:100px;}
+/* NOVA MUSIC - Alineación uniforme de las secciones */
+/* Evita sumar el scroll-padding global al scroll-margin de cada destino. */
+html{scroll-behavior:auto;scroll-padding-top:0;}
+#library,#discoverSection,#artistSection,#favoritesSection,#historySection,#novaWrappedSection,#notificationsSection,#playlistsSection{scroll-margin-top:90px;}
+@media(max-width:600px){
+ #library,#discoverSection,#artistSection,#favoritesSection,#historySection,#novaWrappedSection,#notificationsSection,#playlistsSection{scroll-margin-top:77px;}
+}
