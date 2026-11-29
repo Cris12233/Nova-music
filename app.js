@@ -563,8 +563,95 @@ function renderNovaWrapped(){
   ?'<span>Tu actividad más reciente</span><strong>'+escapeHtml(latest.title)+'</strong><small>'+escapeHtml(latest.artist||"Artista desconocido")+'</small><em>'+ (topArtist?'Artista más presente en tu historial reciente: '+escapeHtml(topArtist[0]):'')+'</em>'
   :'<span>Tu sonido reciente</span><strong>Escucha y guarda canciones para crear tu resumen.</strong>';
 }
+async function createNovaWrappedCard(){
+ const entries=historyEntries.filter(item=>item.song);
+ const artists=new Map();
+ entries.forEach(item=>{
+  const name=(item.song.artist||"Artista desconocido").trim()||"Artista desconocido";
+  artists.set(name,(artists.get(name)||0)+1);
+ });
+ const topArtist=[...artists.entries()].sort((a,b)=>b[1]-a[1])[0];
+ const latest=entries[0]?.song;
+ const canvas=document.createElement("canvas");
+ canvas.width=1080;canvas.height=1350;
+ const ctx=canvas.getContext("2d");
+ if(!ctx)throw new Error("Tu navegador no pudo crear la tarjeta.");
+ const bg=ctx.createLinearGradient(0,0,1080,1350);
+ bg.addColorStop(0,"#07172b");bg.addColorStop(.55,"#080d19");bg.addColorStop(1,"#17113a");
+ ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1350);
+ const glow=ctx.createRadialGradient(900,150,20,900,150,650);
+ glow.addColorStop(0,"rgba(0,160,255,.42)");glow.addColorStop(1,"rgba(0,160,255,0)");
+ ctx.fillStyle=glow;ctx.fillRect(0,0,1080,900);
+ const rounded=(x,y,w,h,r,color,stroke)=>{
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
+  ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
+ };
+ const fit=(value,maxWidth,font)=>{
+  let text=String(value||"—");ctx.font=font;
+  while(text.length>3&&ctx.measureText(text).width>maxWidth)text=text.slice(0,-2)+"…";
+  return text;
+ };
+ ctx.fillStyle="#8bdcff";ctx.font="700 25px Arial";ctx.fillText("N O V A   M U S I C",76,105);
+ ctx.fillStyle="#ffffff";ctx.font="700 76px Arial";ctx.fillText("MI RESUMEN",76,225);
+ ctx.fillStyle="#5cc8ff";ctx.font="700 92px Arial";ctx.fillText("NOVA",76,325);
+ ctx.fillStyle="#a9bad0";ctx.font="28px Arial";ctx.fillText("Mi música. Mi historia. Mi sonido.",80,385);
+ const metrics=[
+  ["FAVORITOS",favoriteTracks.length],
+  ["EN HISTORIAL",entries.length],
+  ["ARTISTAS",artists.size]
+ ];
+ metrics.forEach((item,index)=>{
+  const x=76+index*316;
+  rounded(x,470,286,205,24,"rgba(255,255,255,.07)","rgba(108,195,255,.25)");
+  ctx.fillStyle="#a8c5dd";ctx.font="700 20px Arial";ctx.fillText(item[0],x+24,520);
+  ctx.fillStyle="#ffffff";ctx.font="700 68px Arial";ctx.fillText(String(item[1]),x+24,615);
+ });
+ rounded(76,720,928,300,28,"rgba(16,49,78,.72)","rgba(88,187,255,.38)");
+ ctx.fillStyle="#8bdcff";ctx.font="700 22px Arial";ctx.fillText("TU CANCIÓN MÁS RECIENTE",112,780);
+ ctx.fillStyle="#ffffff";ctx.font="700 42px Arial";
+ ctx.fillText(fit(latest?.title||"Tu próxima canción favorita",820,"700 42px Arial"),112,850);
+ ctx.fillStyle="#b9cce0";ctx.font="28px Arial";
+ ctx.fillText(fit(latest?.artist||"Sigue escuchando NOVA MUSIC",820,"28px Arial"),112,900);
+ ctx.fillStyle="#8bdcff";ctx.font="700 22px Arial";ctx.fillText("ARTISTA MÁS PRESENTE EN TU HISTORIAL",112,965);
+ ctx.fillStyle="#ffffff";ctx.font="700 32px Arial";
+ ctx.fillText(fit(topArtist?.[0]||"Aún por descubrir",820,"700 32px Arial"),112,1015);
+ ctx.fillStyle="#8da4bd";ctx.font="22px Arial";
+ ctx.fillText("Basado en tus favoritos y hasta 12 registros recientes.",76,1140);
+ ctx.fillStyle="#ffffff";ctx.font="700 28px Arial";ctx.fillText("NOVA MUSIC",76,1245);
+ ctx.fillStyle="#55bfff";ctx.font="22px Arial";ctx.fillText("MÚSICA INÉDITA",76,1285);
+ ctx.fillStyle="rgba(255,255,255,.55)";ctx.font="20px Arial";ctx.textAlign="right";ctx.fillText("COMPÁRTELO",1004,1285);ctx.textAlign="left";
+ return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("No se pudo generar la imagen.")),"image/png"));
+}
+async function downloadNovaWrappedCard(){
+ const blob=await createNovaWrappedCard();
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+ link.href=url;link.download="mi-resumen-nova.png";
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
 const novaWrappedGenerate=$("novaWrappedGenerate");
 if(novaWrappedGenerate)novaWrappedGenerate.onclick=()=>{renderNovaWrapped();toast("Tu resumen NOVA está actualizado.");};
+const novaWrappedDownload=$("novaWrappedDownload");
+if(novaWrappedDownload)novaWrappedDownload.onclick=async()=>{
+ try{await downloadNovaWrappedCard();toast("Tu tarjeta NOVA está lista.");}
+ catch(error){toast(error.message||"No se pudo descargar la tarjeta.");}
+};
+const novaWrappedShare=$("novaWrappedShare");
+if(novaWrappedShare)novaWrappedShare.onclick=async()=>{
+ try{
+  const blob=await createNovaWrappedCard();
+  const file=new File([blob],"mi-resumen-nova.png",{type:"image/png"});
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:"Mi resumen NOVA MUSIC",text:"Este es mi resumen musical en NOVA MUSIC 🎵"});
+  }else{
+   await downloadNovaWrappedCard();
+   toast("Tu navegador no permite compartir la imagen directamente. La descargamos para que puedas enviarla.");
+  }
+ }catch(error){
+  if(error?.name!=="AbortError")toast(error.message||"No se pudo compartir la tarjeta.");
+ }
+};
 
 function renderNotifications(items){
  const list=$("notificationsList");if(!list)return;
