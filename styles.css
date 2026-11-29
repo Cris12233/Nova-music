@@ -3723,3 +3723,14 @@ footer .brand-mark{background:linear-gradient(145deg,#8cdbff,#714bdb);color:#fff
   background:linear-gradient(145deg,#8cecff 0%,#39aaff 55%,#1674e8 100%);
   box-shadow:0 0 25px rgba(45,165,255,.42),inset 0 1px 0 #ffffffb8;
 }
+
+/* Control de mezcla entre canciones */
+.crossfade-control{
+ display:inline-flex;align-items:center;gap:9px;color:#b9d9ed;font-size:11px;
+ border:1px solid rgba(72,166,255,.2);border-radius:12px;padding:8px 11px;
+ background:rgba(255,255,255,.035);
+}
+.crossfade-control select{
+ border:1px solid rgba(72,166,255,.28);border-radius:8px;padding:6px 8px;
+ color:#eaf8ff;background:#0b1726;font:600 11px "DM Sans",sans-serif;
+}
