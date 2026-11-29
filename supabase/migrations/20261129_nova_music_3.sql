@@ -69,11 +69,12 @@ set search_path = public
 as $$
 begin
   if coalesce(new.is_published, true) then
-    insert into public.nova_notifications (user_id, title, body, song_id)
+    insert into public.nova_notifications (user_id, title, body, song_id, created_at)
     select f.user_id,
       'Nueva canción de ' || coalesce(nullif(trim(new.artist), ''), 'un artista que sigues'),
       coalesce(nullif(trim(new.title), ''), 'Hay una nueva canción disponible'),
-      new.id
+      new.id,
+      now()
     from public.nova_artist_follows f
     where lower(trim(f.artist_name)) = lower(trim(coalesce(new.artist, '')))
     on conflict do nothing;
