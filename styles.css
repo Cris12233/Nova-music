@@ -3923,4 +3923,5 @@ footer .storage-credit a{color:#55d9ff}
 
 
 /* NOVA MUSIC - Navegación precisa entre secciones */
+html{scroll-behavior:auto;}
 #library,#discoverSection,#artistSection,#favoritesSection,#historySection,#novaWrappedSection,#notificationsSection,#playlistsSection{scroll-margin-top:100px;}
