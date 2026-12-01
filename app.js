@@ -803,13 +803,62 @@ async function loadAdminAudit(session=currentSession){
   if(!response.ok)throw new Error(result.error||"No se pudo consultar la bitácora.");
   const entries=result.entries||[];
   list.innerHTML=entries.length?entries.map(entry=>{
-   const details=entry.details||{},label={member_access_updated:"Acceso de miembro actualizado",song_deleted:"Canción enviada a la papelera",audio_uploaded_to_mega:"Archivo subido a MEGA"}[entry.action]||entry.action;
+   const details=entry.details||{},label={member_access_updated:"Acceso de miembro actualizado",song_deleted:"Canción enviada a la papelera",songs_archived:"Biblioteca archivada como respaldo",audio_uploaded_to_mega:"Archivo subido a MEGA"}[entry.action]||entry.action;
    const target=details.title||details.name||entry.target_id||"—";
    return '<article class="nova-audit-row"><div><b>'+escapeHtml(label)+'</b><span>'+escapeHtml(String(target))+'</span></div><small>'+new Date(entry.created_at).toLocaleString("es-MX")+'</small></article>';
   }).join(""):'<p class="muted-text">Todavía no hay acciones registradas.</p>';
  }catch(error){list.innerHTML='<p class="muted-text">'+escapeHtml(error.message)+'</p>';}
 }
 $("refreshAdminAudit")?.addEventListener("click",()=>void loadAdminAudit());
+
+async function refreshLibraryArchivePreview(){
+ const status=$("libraryArchiveStatus");
+ if(!status)return;
+ if(!adminVerified||!currentSession){status.textContent="Inicia sesión como administrador.";return;}
+ status.textContent="Consultando canciones publicadas…";
+ try{
+  const response=await fetch(`${NOVA_API_BASE}/admin/songs/archive-preview`,{
+   headers:{Authorization:"Bearer "+currentSession.access_token}
+  });
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||"No se pudo consultar el catálogo.");
+  status.textContent=result.total
+   ? `Hay ${result.total} canción(es) publicadas. Al archivarlas dejarán de aparecer en el catálogo, pero sus datos y archivos quedarán conservados.`
+   : "El catálogo público ya está vacío. Las canciones archivadas anteriormente siguen conservadas.";
+ }catch(error){status.textContent=error.message||"No se pudo consultar el catálogo.";}
+}
+$("refreshLibraryArchive")?.addEventListener("click",()=>void refreshLibraryArchivePreview());
+
+async function archiveAllSongs(){
+ if(!adminVerified||!currentSession)return toast("Solo el administrador puede archivar la biblioteca.");
+ const status=$("libraryArchiveStatus");
+ const button=$("archiveAllSongs");
+ button.disabled=true;
+ try{
+  const preview=await fetch(`${NOVA_API_BASE}/admin/songs/archive-preview`,{
+   headers:{Authorization:"Bearer "+currentSession.access_token}
+  });
+  const previewData=await preview.json();
+  if(!preview.ok)throw new Error(previewData.error||"No se pudo consultar el catálogo.");
+  const total=Number(previewData.total)||0;
+  if(!total){status.textContent="No hay canciones publicadas para archivar.";return;}
+  if(!confirm(`Se archivarán ${total} canción(es). Dejarán de aparecer públicamente, pero sus registros y archivos de Evogb se conservarán. ¿Continuar?`))return;
+  if(prompt('Para confirmar, escribe ARCHIVAR')!=="ARCHIVAR")return;
+  status.textContent="Guardando el respaldo y vaciando el catálogo…";
+  const response=await fetch(`${NOVA_API_BASE}/admin/songs/archive-all`,{
+   method:"POST",
+   headers:{Authorization:"Bearer "+currentSession.access_token}
+  });
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||"No se pudo archivar la biblioteca.");
+  status.textContent=`Respaldo listo: ${result.archived||0} canción(es) archivadas. Los archivos de Evogb y los registros antiguos siguen intactos. Las próximas subidas se considerarán canciones nuevas.`;
+  toast("Catálogo archivado; respaldo conservado.");
+  window.setTimeout(()=>window.location.reload(),1400);
+ }catch(error){
+  status.textContent=error.message||"No se pudo completar el respaldo.";
+ }finally{button.disabled=false;}
+}
+$("archiveAllSongs")?.addEventListener("click",()=>void archiveAllSongs());
 
 async function loadAdminSecurityAlerts(session=currentSession){
  const list=$("adminSecurityAlertsList");if(!list||!session)return;
@@ -1670,7 +1719,8 @@ $("bulkUploadBtn").onclick=async()=>{
 
  const {data:existingSongs,error:checkError}=await supabase
   .from("songs")
-  .select("title,artist");
+  .select("title,artist")
+  .eq("is_published",true);
 
  if(checkError){
   return setBulkSummary("No se pudieron comprobar los duplicados: "+checkError.message);

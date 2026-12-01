@@ -297,6 +297,10 @@
           <div class="member-requests-head"><div><b>Historial de inicios de sesión</b><span>Últimos accesos verificados de los miembros.</span></div><button id="refreshAdminLoginHistory" class="outline-btn" type="button">Actualizar</button></div>
           <div id="adminLoginHistoryList"><p class="muted-text">Cargando accesos…</p></div>
         </section>
+        <section id="libraryArchivePanel" class="admin-insights">
+          <div class="member-requests-head"><div><b>Respaldo y reinicio del catálogo</b><span>Oculta las canciones actuales del catálogo público y conserva sus registros, enlaces y archivos de Evogb como respaldo.</span></div><div class="member-request-actions"><button class="outline-btn" id="refreshLibraryArchive" type="button">Ver canciones actuales</button><button class="primary-btn" id="archiveAllSongs" type="button">Respaldar y vaciar catálogo</button></div></div>
+          <p id="libraryArchiveStatus" class="muted-text">Consulta cuántas canciones están publicadas antes de archivar. Esta acción no elimina archivos ni registros.</p>
+        </section>
         <section id="megaMigrationPanel" class="admin-insights">
           <div class="member-requests-head"><div><b>Copia de seguridad MEGA → Evogb</b><span>Copia canciones antiguas sin borrar ni modificar los originales de MEGA.</span></div><div class="member-request-actions"><button class="outline-btn" id="refreshMegaMigration" type="button">Buscar canciones</button><button class="primary-btn" id="migrateAllMega" type="button">Copiar todas a Evogb</button></div></div>
           <p id="megaMigrationStatus" class="muted-text">Pulsa “Buscar canciones” para localizar las canciones que siguen en MEGA.</p>
