@@ -803,7 +803,7 @@ async function loadAdminAudit(session=currentSession){
   if(!response.ok)throw new Error(result.error||"No se pudo consultar la bitácora.");
   const entries=result.entries||[];
   list.innerHTML=entries.length?entries.map(entry=>{
-   const details=entry.details||{},label={member_access_updated:"Acceso de miembro actualizado",song_deleted:"Canción enviada a la papelera",songs_archived:"Biblioteca archivada como respaldo",audio_uploaded_to_mega:"Archivo subido a MEGA"}[entry.action]||entry.action;
+   const details=entry.details||{},label={member_access_updated:"Acceso de miembro actualizado",song_deleted:"Canción enviada a la papelera",songs_archived:"Biblioteca archivada como respaldo",audio_uploaded_to_evogb:"Archivo subido a Evogb",song_archived:"Canción retirada del catálogo"}[entry.action]||entry.action;
    const target=details.title||details.name||entry.target_id||"—";
    return '<article class="nova-audit-row"><div><b>'+escapeHtml(label)+'</b><span>'+escapeHtml(String(target))+'</span></div><small>'+new Date(entry.created_at).toLocaleString("es-MX")+'</small></article>';
   }).join(""):'<p class="muted-text">Todavía no hay acciones registradas.</p>';
@@ -1065,10 +1065,10 @@ async function deleteSong(songId){
  if(!adminVerified||!currentSession)return toast("Solo el administrador puede eliminar canciones.");
  const song=tracks.find(track=>track.id===songId);
  if(!song)return;
- if(!window.confirm(`¿Eliminar “${song.title}” de NOVA MUSIC? Su archivo se enviará a la papelera de MEGA y se quitará de la biblioteca.`))return;
+ if(!window.confirm(`¿Eliminar “${song.title}” de NOVA MUSIC? Su canción se retirará del catálogo; el registro quedará conservado como respaldo.`))return;
  try{
   const response=await fetch(`https://nova-mega-server.de.deplexo.com/admin/songs/${encodeURIComponent(songId)}`,{
-   method:"DELETE",
+   method:"PATCH",
    headers:{Authorization:`Bearer ${currentSession.access_token}`}
   });
   const result=await response.json();
@@ -1086,94 +1086,14 @@ async function deleteSong(songId){
   renderTracks();
   renderQueue();
   void loadAdminInsights();
-  toast("Canción eliminada correctamente.");
+  toast("Canción retirada del catálogo; respaldo conservado.");
  }catch(error){toast(error.message||"No se pudo eliminar la canción.");}
-}
-
-async function loadMegaMigrationPreview(){
- const status=$("megaMigrationStatus"),list=$("megaMigrationList");
- if(!adminVerified||!currentSession){if(status)status.textContent="Inicia sesión como administrador.";return false;}
- status.textContent="Buscando canciones en MEGA…";list.innerHTML="";
- try{
-  const response=await fetch(`${NOVA_API_BASE}/admin/mega-migration`,{headers:{Authorization:"Bearer "+currentSession.access_token}});
-  const result=await response.json();
-  if(!response.ok)throw new Error(result.error||"No se pudo consultar MEGA");
-  status.textContent=result.total? `Se encontraron ${result.total} canciones que siguen en MEGA. Puedes copiarlas una por una o usar “Copiar todas a Evogb”.`:"No se encontraron canciones con enlaces de MEGA.";
-  if(!result.total)return true;
-  list.innerHTML=result.songs.map(song=>`<div class="member-directory-summary"><b>${escapeHtml(song.title||"Canción sin título")}</b><span>${escapeHtml([song.artist,song.album].filter(Boolean).join(" · "))}</span><button class="outline-btn" type="button" data-migrate-mega="${escapeAttr(song.id)}">Copiar esta canción a Evogb</button></div>`).join("");
-  return true;
- }catch(error){status.textContent=error.message||"No se pudo preparar la migración.";return false;}
-}
-
-async function migrateOneMegaSong(songId,button){
- if(!adminVerified||!currentSession)return toast("Solo el administrador puede migrar canciones.");
- if(!confirm("Se copiará esta canción de MEGA a Evogb. El archivo original de MEGA no se borrará ni modificará. ¿Continuar?"))return;
- button.disabled=true;button.textContent="Copiando y verificando…";
- const status=$("megaMigrationStatus");
- status.textContent="Descargando desde MEGA y creando la copia en Evogb. No cierres esta ventana…";
- try{
-  const response=await fetch(`${NOVA_API_BASE}/admin/mega-migration/${encodeURIComponent(songId)}`,{
-   method:"POST",headers:{Authorization:"Bearer "+currentSession.access_token}
-  });
-  const result=await response.json();
-  if(!response.ok||!result.success)throw new Error(result.error||"No se pudo completar la copia.");
-  status.textContent=`¡Copia verificada! “${result.title||"Canción"}” ya usa Evogb en NOVA MUSIC. El original de MEGA se conservó intacto.`;
-  toast("Canción copiada correctamente a Evogb.");
-  await loadMegaMigrationPreview();
-  await loadTracks();
- }catch(error){
-  status.textContent=error.message||"Falló la copia. El enlace original de MEGA no se modificó.";
-  button.disabled=false;button.textContent="Reintentar copia";
- }
-}
-
-async function migrateAllMegaSongs(){
- if(!adminVerified||!currentSession)return toast("Solo el administrador puede migrar canciones.");
- if(!confirm("Se copiarán automáticamente todas las canciones que todavía estén en MEGA, una por una. Los originales no se borrarán. Las canciones mayores de 200 MB o con errores quedarán pendientes. ¿Continuar?"))return;
- const button=$("migrateAllMega"),refresh=$("refreshMegaMigration"),status=$("megaMigrationStatus"),list=$("megaMigrationList");
- if(button) {button.disabled=true;button.textContent="Copiando colección…";}
- if(refresh)refresh.disabled=true;
- if(list)list.innerHTML="";
- let success=0,failed=0,processed=0;
- try{
-  status.textContent="Preparando la lista completa de canciones que siguen en MEGA…";
-  const previewResponse=await fetch(`${NOVA_API_BASE}/admin/mega-migration`,{headers:{Authorization:"Bearer "+currentSession.access_token}});
-  const preview=await previewResponse.json();
-  if(!previewResponse.ok)throw new Error(preview.error||"No se pudo consultar la lista de MEGA.");
-  const songs=Array.isArray(preview.songs)?preview.songs:[];
-  if(!songs.length){status.textContent="No hay canciones pendientes en MEGA.";return;}
-  status.textContent=`Se encontraron ${songs.length} canciones. Iniciando copia automática, una por una…`;
-  for(const song of songs){
-   processed++;
-   status.textContent=`Copiando ${processed} de ${songs.length}: ${song.title||"Canción sin título"}… No cierres esta ventana.`;
-   try{
-    const response=await fetch(`${NOVA_API_BASE}/admin/mega-migration/${encodeURIComponent(song.id)}`,{
-     method:"POST",headers:{Authorization:"Bearer "+currentSession.access_token}
-    });
-    const result=await response.json().catch(()=>({error:"El servidor devolvió una respuesta no válida."}));
-    if(!response.ok||!result.success)throw new Error(result.error||"No se pudo completar la copia.");
-    success++;
-   }catch(error){
-    failed++;
-    console.warn("NOVA MEGA migration failed:",song.title,error.message);
-   }
-  }
-  if(success)toast(`${success} canción(es) copiadas a Evogb.`);
-  await loadTracks();
-  const previewUpdated=await loadMegaMigrationPreview();
-  status.textContent=`Proceso terminado: ${success} canción(es) copiadas y verificadas; ${failed} pendiente(s) por error, de ${songs.length} encontradas. Los originales de MEGA se conservaron. Puedes volver a ejecutar la opción para reintentar las pendientes.${previewUpdated?"":" No se pudo actualizar la lista final; pulsa “Buscar canciones” para consultar las pendientes."}`;
- }catch(error){
-  status.textContent=error.message||"No se pudo iniciar la migración.";
- }finally{
-  if(button){button.disabled=false;button.textContent="Copiar todas a Evogb";}
-  if(refresh)refresh.disabled=false;
- }
 }
 
 async function loadTracks(){
  if(!memberApproved)return;
  if(!supabase){$("trackGrid").innerHTML='<div class="empty-state"><div class="empty-icon">⚙</div><h3>Falta conectar Supabase</h3><p>Abre README.txt y sigue los pasos para activar tu biblioteca musical.</p></div>';return}
- const {data,error}=await supabase.from("songs").select("id,title,artist,album,cover_url").order("created_at",{ascending:false});
+ const {data,error}=await supabase.from("songs").select("id,title,artist,album,cover_url").eq("is_published",true).order("created_at",{ascending:false});
  if(error){$("trackGrid").innerHTML=`<div class="empty-state"><h3>No se pudo cargar la biblioteca</h3><p>${escapeHtml(error.message)}</p></div>`;return}
  tracks=data||[];renderLibraryFilters();renderTracks();bindNovaDiscover();renderRecommendations();void loadArtistProfiles();
  void loadCommunityData();
@@ -1196,7 +1116,7 @@ async function refreshSession(){
   currentSession=data.session;
   $("authForm").classList.add("hidden");
   $("uploadPanel").classList.add("hidden");
-  await checkMegaStatus(data.session);
+  await checkAdminStatus(data.session);
  }else{
   showSession(null);
   $("adminMessage").textContent="Inicia sesión con tu cuenta de administrador para publicar música.";
@@ -1219,7 +1139,7 @@ function showSession(session){
  $("uploadPanel").classList.add("hidden");
 }
 
-async function checkMegaStatus(session){
+async function checkAdminStatus(session){
  $("adminMessage").textContent="Comprobando permisos de administrador…";
  try{
   const response=await fetch("https://nova-mega-server.de.deplexo.com/admin-status",{
@@ -1557,7 +1477,7 @@ $("loginBtn").onclick=async()=>{
  });
  if(error){$("adminMessage").textContent=error.message;return}
  showSession(data.session);
- const isAdmin=await checkMegaStatus(data.session);
+ const isAdmin=await checkAdminStatus(data.session);
  if(!isAdmin){
   $("adminMessage").textContent="Esta cuenta no tiene permisos de administrador. Usa el acceso de miembro.";
  }
@@ -1775,8 +1695,8 @@ $("bulkUploadBtn").onclick=async()=>{
    const metadata=item.metadata||metadataForItem(item);
    const album=metadata.album||albumTyped||null;
 
-   const megaForm=new FormData();
-   megaForm.append("file",file);
+   const evogbForm=new FormData();
+   evogbForm.append("file",file);
 
    const sessionResult=await supabase.auth.getSession();
    const accessToken=sessionResult.data.session?.access_token;
@@ -1785,26 +1705,28 @@ $("bulkUploadBtn").onclick=async()=>{
     throw new Error("Tu sesión ha vencido. Inicia sesión nuevamente.");
    }
 
-   const megaResponse=await fetch(
-    "https://nova-mega-server.de.deplexo.com/upload",
+   const evogbResponse=await fetch(
+    `${NOVA_API_BASE}/upload`,
     {
      method:"POST",
      headers:{
       Authorization:`Bearer ${accessToken}`
      },
-     body:megaForm
+     body:evogbForm
     }
    );
 
-   const megaResult=await megaResponse.json();
+   const evogbResult=await evogbResponse.json();
 
-   if(!megaResponse.ok||!megaResult.success){
-    throw new Error(megaResult.error||"No se pudo subir al almacenamiento");
+   if(!evogbResponse.ok||!evogbResult.success||evogbResult.storage_provider!=="evogb"){
+    throw new Error(evogbResult.error||"Evogb no confirmó la subida del audio.");
    }
 
-   const audioUrl=megaResult.audio_url||megaResult.mega_url;
-   const audioPath=megaResult.audio_path||(megaResult.mega_file_id?`mega:${megaResult.mega_file_id}`:null);
-   if(!audioUrl||!audioPath)throw new Error("El servidor no devolvió los datos del audio.");
+   const audioUrl=evogbResult.audio_url;
+   const audioPath=evogbResult.audio_path;
+   let validEvogbUrl=false;
+   try{validEvogbUrl=new URL(audioUrl).hostname==="files.evogb.win";}catch{}
+   if(!validEvogbUrl||!audioPath?.startsWith("evogb:"))throw new Error("Evogb no devolvió un enlace de audio válido.");
 
    updateQueue(i,"Guardando información…","working");
 
@@ -1923,7 +1845,8 @@ async function updateBulkPrecheck(){
 
  const {data,error}=await supabase
   .from("songs")
-  .select("title,artist");
+  .select("title,artist")
+  .eq("is_published",true);
 
  if(request!==bulkPrecheckRequest)return;
 
@@ -1957,12 +1880,6 @@ async function updateBulkPrecheck(){
   `Canciones nuevas: ${newSongs} | Duplicadas: ${duplicates} | Archivos no compatibles: ${rejected} | Mayores de 100 MB: ${tooLarge.length}`;
 }
 
-$("refreshMegaMigration")?.addEventListener("click",loadMegaMigrationPreview);
-$("migrateAllMega")?.addEventListener("click",()=>void migrateAllMegaSongs());
-$("megaMigrationList")?.addEventListener("click",event=>{
- const button=event.target.closest("[data-migrate-mega]");
- if(button)void migrateOneMegaSong(button.dataset.migrateMega,button);
-});
 $("bulkFiles").addEventListener("change",updateBulkPrecheck);
 $("folderFiles").addEventListener("change",updateBulkPrecheck);
 $("bulkArtist").addEventListener("change",()=>{void prepareBulkMetadata();void updateBulkPrecheck();});
