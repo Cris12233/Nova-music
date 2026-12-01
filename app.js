@@ -815,48 +815,40 @@ async function refreshLibraryArchivePreview(){
  const status=$("libraryArchiveStatus");
  if(!status)return;
  if(!adminVerified||!currentSession){status.textContent="Inicia sesión como administrador.";return;}
- status.textContent="Consultando canciones publicadas…";
+ status.textContent="Comprobando los archivos de audio… Esto puede tardar un poco.";
  try{
-  const response=await fetch(`${NOVA_API_BASE}/admin/songs/archive-preview`,{
-   headers:{Authorization:"Bearer "+currentSession.access_token}
-  });
+  const response=await fetch(`${NOVA_API_BASE}/admin/songs/archive-preview`,{headers:{Authorization:"Bearer "+currentSession.access_token}});
   const result=await response.json();
-  if(!response.ok)throw new Error(result.error||"No se pudo consultar el catálogo.");
+  if(!response.ok)throw new Error(result.error||"No se pudo revisar el catálogo.");
   status.textContent=result.total
-   ? `Hay ${result.total} canción(es) publicadas. Al archivarlas dejarán de aparecer en el catálogo, pero sus datos y archivos quedarán conservados.`
+   ? `Revisión terminada: ${result.playable} reproducible(s) para respaldo y ${result.failed} archivo(s) que no respondieron. Al continuar, todo saldrá del catálogo; solo las reproducibles se contabilizarán como respaldo.`
    : "El catálogo público ya está vacío. Las canciones archivadas anteriormente siguen conservadas.";
- }catch(error){status.textContent=error.message||"No se pudo consultar el catálogo.";}
+ }catch(error){status.textContent=error.message||"No se pudo revisar el catálogo.";}
 }
 $("refreshLibraryArchive")?.addEventListener("click",()=>void refreshLibraryArchivePreview());
 
 async function archiveAllSongs(){
  if(!adminVerified||!currentSession)return toast("Solo el administrador puede archivar la biblioteca.");
- const status=$("libraryArchiveStatus");
- const button=$("archiveAllSongs");
+ const status=$("libraryArchiveStatus"),button=$("archiveAllSongs");
  button.disabled=true;
  try{
-  const preview=await fetch(`${NOVA_API_BASE}/admin/songs/archive-preview`,{
-   headers:{Authorization:"Bearer "+currentSession.access_token}
-  });
+  status.textContent="Comprobando los archivos de audio de toda la biblioteca…";
+  const preview=await fetch(`${NOVA_API_BASE}/admin/songs/archive-preview`,{headers:{Authorization:"Bearer "+currentSession.access_token}});
   const previewData=await preview.json();
-  if(!preview.ok)throw new Error(previewData.error||"No se pudo consultar el catálogo.");
-  const total=Number(previewData.total)||0;
-  if(!total){status.textContent="No hay canciones publicadas para archivar.";return;}
-  if(!confirm(`Se archivarán ${total} canción(es). Dejarán de aparecer públicamente, pero sus registros y archivos de Evogb se conservarán. ¿Continuar?`))return;
+  if(!preview.ok)throw new Error(previewData.error||"No se pudo revisar el catálogo.");
+  const total=Number(previewData.total)||0,playable=Number(previewData.playable)||0,failed=Number(previewData.failed)||0;
+  if(!total){status.textContent="No hay canciones publicadas para revisar.";return;}
+  if(!confirm(`Revisión: ${playable} canción(es) reproducibles y ${failed} que no respondieron. Se conservarán como respaldo solo las reproducibles. Todas dejarán de aparecer en el catálogo; los archivos originales de Evogb no se borrarán. ¿Continuar?`))return;
   if(prompt('Para confirmar, escribe ARCHIVAR')!=="ARCHIVAR")return;
-  status.textContent="Guardando el respaldo y vaciando el catálogo…";
-  const response=await fetch(`${NOVA_API_BASE}/admin/songs/archive-all`,{
-   method:"POST",
-   headers:{Authorization:"Bearer "+currentSession.access_token}
-  });
+  status.textContent="Aplicando el respaldo selectivo y vaciando el catálogo…";
+  const response=await fetch(`${NOVA_API_BASE}/admin/songs/archive-all`,{method:"POST",headers:{Authorization:"Bearer "+currentSession.access_token}});
   const result=await response.json();
-  if(!response.ok)throw new Error(result.error||"No se pudo archivar la biblioteca.");
-  status.textContent=`Respaldo listo: ${result.archived||0} canción(es) archivadas. Los archivos de Evogb y los registros antiguos siguen intactos. Las próximas subidas se considerarán canciones nuevas.`;
-  toast("Catálogo archivado; respaldo conservado.");
-  window.setTimeout(()=>window.location.reload(),1400);
- }catch(error){
-  status.textContent=error.message||"No se pudo completar el respaldo.";
- }finally{button.disabled=false;}
+  if(!response.ok)throw new Error(result.error||"No se pudo completar el respaldo.");
+  status.textContent=`Proceso terminado: ${result.backed_up||0} reproducible(s) conservadas como respaldo; ${result.failed||0} no reproducible(s) excluidas del respaldo. Ningún archivo físico de Evogb fue borrado. Las próximas subidas se tratarán como canciones nuevas.`;
+  toast("Respaldo selectivo terminado.");
+  window.setTimeout(()=>window.location.reload(),1800);
+ }catch(error){status.textContent=error.message||"No se pudo completar el respaldo.";}
+ finally{button.disabled=false;}
 }
 $("archiveAllSongs")?.addEventListener("click",()=>void archiveAllSongs());
 
