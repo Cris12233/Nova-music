@@ -108,10 +108,10 @@ async function prepareCrossfade(nextIndex){
  const sourceIndex=currentIndex,epoch=crossfadeEpoch;
  crossfadePreparing=true;
  try{
-  const ticket=await requestPlaybackTicket();
+  const audioUrl=await requestPlaybackUrl(target.id);
   if(epoch!==crossfadeEpoch||sourceIndex!==currentIndex||crossfadeSeconds<=0)return;
   standbyAudio.pause();
-  standbyAudio.src=memberAudioUrl("stream",target.id,ticket);
+  standbyAudio.src=audioUrl;
   standbyAudio.volume=0;
   standbyAudio.load();
   await new Promise((resolve,reject)=>{
@@ -913,6 +913,23 @@ function escapeAttr(s=""){return escapeHtml(s)}
 function memberAudioUrl(endpoint,id,ticket){
  return `https://nova-mega-server.de.deplexo.com/${endpoint}?id=${encodeURIComponent(id)}&ticket=${encodeURIComponent(ticket)}`;
 }
+async function requestPlaybackUrl(id){
+ if(!currentSession?.access_token)throw new Error("Inicia sesión para reproducir.");
+ const response=await fetch(`${NOVA_API_BASE}/playback-url`,{
+  method:"POST",
+  headers:{
+   Authorization:`Bearer ${currentSession.access_token}`,
+   "Content-Type":"application/json"
+  },
+  body:JSON.stringify({id})
+ });
+ const result=await response.json();
+ if(!response.ok||!result.url)throw new Error(result.error||"No se pudo autorizar la reproducción.");
+ let url;
+ try{url=new URL(result.url);}catch{throw new Error("El servidor devolvió una URL de audio no válida.");}
+ if(url.protocol!=="https:"||url.hostname!=="files.evogb.win")throw new Error("La URL de audio no pertenece a Evogb.");
+ return url.href;
+}
 async function requestPlaybackTicket(){
  if(!currentSession?.access_token)throw new Error("Inicia sesión para reproducir o descargar.");
  const controller=new AbortController();
@@ -959,9 +976,9 @@ async function playTrack(i){
  lastHistorySave=0;
  queueIndex=playQueue.findIndex(song=>song.id===t.id);
  try{
-  const ticket=await requestPlaybackTicket();
+  const audioUrl=await requestPlaybackUrl(t.id);
   if(currentIndex!==i||!memberApproved)return false;
-  audio.src=memberAudioUrl("stream",t.id,ticket);
+  audio.src=audioUrl;
   audio.volume=masterVolume;
   let playTimer;
   try{
