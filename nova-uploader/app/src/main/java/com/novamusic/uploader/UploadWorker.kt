@@ -29,19 +29,19 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 val token = NovaApi.currentToken(applicationContext)
                 audio = try { NovaApi.upload(applicationContext, uri, token) }
                 catch (e: IOException) {
-                    if (e.message?.contains("401") == true) NovaApi.upload(applicationContext, uri, NovaApi.refresh(applicationContext)) else throw e
+                    if (e is NovaHttpException && e.statusCode == 401) NovaApi.upload(applicationContext, uri, NovaApi.refresh(applicationContext)) else throw e
                 }
                 state.edit().putString("$key.audio", audio.toString()).apply()
             }
             setForeground(createForegroundInfo("Registrando en tu biblioteca…"))
             try { NovaApi.insertSong(applicationContext, NovaApi.currentToken(applicationContext), audio, uri) }
             catch (e: IOException) {
-                if (e.message?.contains("401") == true) NovaApi.insertSong(applicationContext, NovaApi.refresh(applicationContext), audio, uri) else throw e
+                if (e is NovaHttpException && e.statusCode == 401) NovaApi.insertSong(applicationContext, NovaApi.refresh(applicationContext), audio, uri) else throw e
             }
             state.edit().remove("$key.audio").apply()
             Result.success()
         } catch (e: Exception) {
-            if (runAttemptCount < 5 && (e is IOException || e.message?.contains("429") == true)) Result.retry() else Result.failure()
+            if (runAttemptCount < 5 && (e !is NovaHttpException || e.statusCode == 429 || e.statusCode >= 500)) Result.retry() else Result.failure()
         }
     }
 
