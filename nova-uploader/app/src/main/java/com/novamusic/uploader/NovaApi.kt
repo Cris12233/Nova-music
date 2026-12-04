@@ -15,6 +15,7 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 data class NovaSession(val accessToken: String, val refreshToken: String, val userId: String)
+class NovaHttpException(val statusCode: Int, message: String) : IOException(message)
 
 object NovaApi {
     const val SUPABASE_URL = "https://bmjcqyhradntfxftydqx.supabase.co"
@@ -71,7 +72,7 @@ object NovaApi {
         val request = Request.Builder().url("$API_URL/upload").header("Authorization", "Bearer $token").post(form).build()
         http.newCall(request).execute().use { response ->
             val json = JSONObject(response.body?.string().orEmpty())
-            if (!response.isSuccessful) throw IOException(json.optString("error", "Error subiendo audio (${response.code})."))
+            if (!response.isSuccessful) throw NovaHttpException(response.code, json.optString("error", "Error subiendo audio (${response.code})."))
             if (!json.optBoolean("success") || json.optString("storage_provider") != "evogb") throw IOException("Evogb no confirmó la subida.")
             return json
         }
@@ -92,6 +93,15 @@ object NovaApi {
     }
 
     fun insertSong(context: Context, token: String, audio: JSONObject, uri: Uri) {
+        val audioPath = audio.getString("audio_path")
+        val checkUrl = "$SUPABASE_URL/rest/v1/songs?audio_path=eq.${java.net.URLEncoder.encode(audioPath, "UTF-8")}&select=id&limit=1"
+        val check = Request.Builder().url(checkUrl).header("apikey", SUPABASE_KEY)
+            .header("Authorization", "Bearer $token").get().build()
+        http.newCall(check).execute().use { response ->
+            if (!response.isSuccessful) throw NovaHttpException(response.code, "No se pudo comprobar si la canción ya está registrada.")
+            val rows = org.json.JSONArray(response.body?.string().orEmpty())
+            if (rows.length() > 0) return
+        }
         val (title, artist, album) = metadata(context, uri)
         val row = JSONObject().put("title", title).put("artist", artist)
             .put("album", album ?: JSONObject.NULL).put("audio_url", audio.getString("audio_url"))
@@ -102,7 +112,7 @@ object NovaApi {
             .header("Content-Type", "application/json").header("Prefer", "return=minimal")
             .post(row.toString().toRequestBody("application/json".toMediaTypeOrNull())).build()
         http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("El audio llegó a Evogb, pero no se pudo registrar en NOVA MUSIC (${response.code}).")
+            if (!response.isSuccessful) throw NovaHttpException(response.code, "El audio llegó a Evogb, pero no se pudo registrar en NOVA MUSIC (${response.code}).")
         }
     }
 
