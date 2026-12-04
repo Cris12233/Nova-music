@@ -1516,10 +1516,28 @@ function titleFromFile(name){
  return title||"Audio sin título";
 }
 function setBulkSummary(message){$("bulkSummary").textContent=message}
+let bulkQueueItems=[];
+let bulkQueuePage=0;
+const BULK_QUEUE_PAGE_SIZE=50;
+function renderBulkQueuePage(){
+ const start=bulkQueuePage*BULK_QUEUE_PAGE_SIZE;
+ const end=Math.min(start+BULK_QUEUE_PAGE_SIZE,bulkQueueItems.length);
+ $("bulkQueue").innerHTML=bulkQueueItems.slice(start,end).map((item,offset)=>{
+  const index=start+offset;
+  return '<div class="queue-row" id="queue-'+index+'"><span class="queue-name">'+escapeHtml(item.file.name)+'</span><span class="queue-status '+item.kind+'">'+escapeHtml(item.status)+'</span></div>';
+ }).join("")+'<div class="bulk-queue-pagination"><button class="outline-btn" type="button" id="bulkQueuePrev" '+(bulkQueuePage===0?'disabled':'')+'>Anterior</button><span>'+(start+1)+'–'+end+' de '+bulkQueueItems.length+'</span><button class="outline-btn" type="button" id="bulkQueueNext" '+(end>=bulkQueueItems.length?'disabled':'')+'>Siguiente</button></div>';
+ $("bulkQueuePrev")?.addEventListener("click",()=>{bulkQueuePage=Math.max(0,bulkQueuePage-1);renderBulkQueuePage();});
+ $("bulkQueueNext")?.addEventListener("click",()=>{bulkQueuePage=Math.min(Math.ceil(bulkQueueItems.length/BULK_QUEUE_PAGE_SIZE)-1,bulkQueuePage+1);renderBulkQueuePage();});
+}
 function drawQueue(items){
- $("bulkQueue").innerHTML=items.map((item,i)=>`<div class="queue-row" id="queue-${i}"><span class="queue-name">${escapeHtml(item.file.name)}</span><span class="queue-status pending">En espera</span></div>`).join("");
+ bulkQueueItems=items.map(item=>({file:item.file,status:"En espera",kind:"pending"}));
+ bulkQueuePage=0;renderBulkQueuePage();
 }
 function updateQueue(i,status,kind="pending"){
+ const item=bulkQueueItems[i];if(!item)return;
+ item.status=status;item.kind=kind;
+ const targetPage=Math.floor(i/BULK_QUEUE_PAGE_SIZE);
+ if(targetPage!==bulkQueuePage){bulkQueuePage=targetPage;renderBulkQueuePage();return;}
  const row=$("queue-"+i);if(!row)return;
  const tag=row.querySelector(".queue-status");tag.textContent=status;tag.className="queue-status "+kind;
 }
