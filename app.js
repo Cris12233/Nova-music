@@ -1552,66 +1552,35 @@ function selectedBatch(){
 let bulkMetadataByFile = new Map();
 let bulkMetadataRequest = 0;
 let bulkMetadataFiles = [];
-
+let bulkMetadataItems = [];
+let bulkMetadataPage = 0;
+const BULK_METADATA_PAGE_SIZE = 25;
+const BULK_METADATA_READ_CHUNK_SIZE = 8;
 function folderAlbumForItem(item){
  const parts=item.relativePath.split("/").filter(Boolean);
  return item.fromFolder&&parts.length>1?parts[0]:"";
 }
-
 function metadataForItem(item){
  const saved=bulkMetadataByFile.get(item.file)||{};
- return {
-  title:saved.title||titleFromFile(item.file.name),
-  artist:saved.artistEdited?saved.artist:(saved.artist||$("bulkArtist").value.trim()||"Artista desconocido"),
-  album:saved.albumEdited?saved.album:($("bulkAlbum").value.trim()||saved.album||folderAlbumForItem(item)||null)
- };
+ return {title:saved.title||titleFromFile(item.file.name),artist:saved.artistEdited?saved.artist:(saved.artist||$("bulkArtist").value.trim()||"Artista desconocido"),album:saved.albumEdited?saved.album:($("bulkAlbum").value.trim()||saved.album||folderAlbumForItem(item)||null)};
 }
-
-async function prepareBulkMetadata(){
- const request=++bulkMetadataRequest;
- const batch=selectedBatch();
- const preview=$("bulkMetadataPreview");
+function renderBulkMetadataPage(){
  const rows=$("bulkMetadataRows");
- if(!preview||!rows)return;
- if(!batch.length){
-  preview.classList.add("hidden");
-  rows.innerHTML="";
-  bulkMetadataByFile=new Map();
-  bulkMetadataFiles=[];
-  return;
- }
- if(batch.length===bulkMetadataFiles.length&&batch.every((item,index)=>item.file===bulkMetadataFiles[index]))return;
- preview.classList.remove("hidden");
- rows.innerHTML='<p class="muted-text">Leyendo etiquetas de las canciones…</p>';
- const next=new Map();
- const entries=await Promise.all(batch.map(async item=>{
-  const supported=/\.mp3$/i.test(item.file.name);
-  const tags=supported?await readAudioMetadata(item.file):{};
-  return {item,tags};
- }));
- if(request!==bulkMetadataRequest)return;
- for(const {item,tags} of entries){
-  next.set(item.file,{
-   title:tags.title||titleFromFile(item.file.name),
-   artist:tags.artist||"",
-   album:tags.album||""
-  });
- }
- bulkMetadataByFile=next;
- bulkMetadataFiles=batch.map(item=>item.file);
- rows.innerHTML=batch.map((item,index)=>{
+ if(!rows||!bulkMetadataItems.length)return;
+ const total=bulkMetadataItems.length;
+ const pageCount=Math.ceil(total/BULK_METADATA_PAGE_SIZE);
+ bulkMetadataPage=Math.min(Math.max(0,bulkMetadataPage),pageCount-1);
+ const start=bulkMetadataPage*BULK_METADATA_PAGE_SIZE;
+ const end=Math.min(start+BULK_METADATA_PAGE_SIZE,total);
+ rows.innerHTML=bulkMetadataItems.slice(start,end).map((item,offset)=>{
+  const index=start+offset;
   const meta=metadataForItem(item);
   const hasTags=!!(meta.artist||meta.album||meta.title!==titleFromFile(item.file.name));
-  return `<article class="bulk-metadata-row" data-metadata-row="${index}">
-   <div class="bulk-metadata-file"><b>${escapeHtml(item.file.name)}</b><small>${hasTags?"Datos detectados o completados":"Sin etiquetas ID3; puedes completar los datos"}</small></div>
-   <label>Título<input type="text" data-meta-field="title" data-meta-index="${index}" value="${escapeAttr(meta.title)}"></label>
-   <label>Artista<input type="text" data-meta-field="artist" data-meta-index="${index}" value="${escapeAttr(meta.artist)}" placeholder="Artista desconocido"></label>
-   <label>Álbum<input type="text" data-meta-field="album" data-meta-index="${index}" value="${escapeAttr(meta.album||"")}" placeholder="Sin álbum"></label>
-  </article>`;
- }).join("");
+  return '<article class="bulk-metadata-row" data-metadata-row="'+index+'"><div class="bulk-metadata-file"><b>'+escapeHtml(item.file.name)+'</b><small>'+(hasTags?"Datos detectados o completados":"Sin etiquetas ID3; puedes completar los datos")+'</small></div><label>Título<input type="text" data-meta-field="title" data-meta-index="'+index+'" value="'+escapeAttr(meta.title)+'"></label><label>Artista<input type="text" data-meta-field="artist" data-meta-index="'+index+'" value="'+escapeAttr(meta.artist)+'" placeholder="Artista desconocido"></label><label>Álbum<input type="text" data-meta-field="album" data-meta-index="'+index+'" value="'+escapeAttr(meta.album||"")+'" placeholder="Sin álbum"></label></article>';
+ }).join("")+'<div class="bulk-metadata-pagination"><button class="outline-btn" type="button" id="bulkMetadataPrev" '+(bulkMetadataPage===0?'disabled':'')+'>Anterior</button><span>'+(start+1)+'–'+end+' de '+total+' canciones</span><button class="outline-btn" type="button" id="bulkMetadataNext" '+(end>=total?'disabled':'')+'>Siguiente</button></div>';
  rows.querySelectorAll("[data-meta-field]").forEach(input=>{
   input.addEventListener("input",()=>{
-   const item=batch[Number(input.dataset.metaIndex)];
+   const item=bulkMetadataItems[Number(input.dataset.metaIndex)];
    if(!item)return;
    const saved=bulkMetadataByFile.get(item.file)||{};
    saved[input.dataset.metaField]=input.value.trim();
@@ -1619,6 +1588,37 @@ async function prepareBulkMetadata(){
    bulkMetadataByFile.set(item.file,saved);
   });
  });
+ $("bulkMetadataPrev").onclick=()=>{bulkMetadataPage=Math.max(0,bulkMetadataPage-1);renderBulkMetadataPage();};
+ $("bulkMetadataNext").onclick=()=>{bulkMetadataPage=Math.min(pageCount-1,bulkMetadataPage+1);renderBulkMetadataPage();};
+}
+async function prepareBulkMetadata(){
+ const request=++bulkMetadataRequest;
+ const batch=selectedBatch();
+ const preview=$("bulkMetadataPreview");
+ const rows=$("bulkMetadataRows");
+ if(!preview||!rows)return;
+ if(!batch.length){preview.classList.add("hidden");rows.innerHTML="";bulkMetadataByFile=new Map();bulkMetadataFiles=[];bulkMetadataItems=[];bulkMetadataPage=0;return;}
+ const sameSelection=batch.length===bulkMetadataFiles.length&&batch.every((item,index)=>item.file===bulkMetadataFiles[index]);
+ if(sameSelection&&bulkMetadataByFile.size===batch.length){preview.classList.remove("hidden");renderBulkMetadataPage();return;}
+ preview.classList.remove("hidden");
+ rows.innerHTML='<p class="muted-text">Leyendo etiquetas en grupos pequeños para proteger la memoria del teléfono…</p>';
+ const next=new Map();
+ for(let offset=0;offset<batch.length;offset+=BULK_METADATA_READ_CHUNK_SIZE){
+  const chunk=batch.slice(offset,offset+BULK_METADATA_READ_CHUNK_SIZE);
+  const entries=await Promise.all(chunk.map(async item=>{
+   const supported=/\.mp3$/i.test(item.file.name);
+   const tags=supported?await readAudioMetadata(item.file):{};
+   return {item,tags};
+  }));
+  if(request!==bulkMetadataRequest)return;
+  for(const entry of entries){next.set(entry.item.file,{title:entry.tags.title||titleFromFile(entry.item.file.name),artist:entry.tags.artist||"",album:entry.tags.album||""});}
+  const processed=Math.min(offset+chunk.length,batch.length);
+  rows.innerHTML='<p class="muted-text">Leyendo metadatos: '+processed.toLocaleString("es-MX")+' de '+batch.length.toLocaleString("es-MX")+' canciones…</p>';
+  await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ if(request!==bulkMetadataRequest)return;
+ bulkMetadataByFile=next;bulkMetadataFiles=batch.map(item=>item.file);bulkMetadataItems=batch;bulkMetadataPage=0;
+ renderBulkMetadataPage();
 }
 $("bulkFiles").onchange=()=>{if($("bulkFiles").files.length){$("folderFiles").value="";setBulkSummary(`${$("bulkFiles").files.length} archivo(s) seleccionados`)}};
 $("folderFiles").onchange=()=>{if($("folderFiles").files.length){$("bulkFiles").value="";setBulkSummary(`${$("folderFiles").files.length} archivo(s) encontrados en la carpeta`)}};
