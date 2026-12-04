@@ -1730,9 +1730,6 @@ $("bulkUploadBtn").onclick=async()=>{
    const metadata=item.metadata||metadataForItem(item);
    const album=metadata.album||albumTyped||null;
 
-   const evogbForm=new FormData();
-   evogbForm.append("file",file);
-
    const sessionResult=await supabase.auth.getSession();
    const accessToken=sessionResult.data.session?.access_token;
 
@@ -1740,21 +1737,43 @@ $("bulkUploadBtn").onclick=async()=>{
     throw new Error("Tu sesión ha vencido. Inicia sesión nuevamente.");
    }
 
-   const evogbResponse=await fetch(
-    `${NOVA_API_BASE}/upload`,
-    {
-     method:"POST",
-     headers:{
-      Authorization:`Bearer ${accessToken}`
-     },
-     body:evogbForm
+   // La misma clave en los reintentos evita duplicar el archivo si el servidor
+   // terminó la subida pero la respuesta se perdió en la conexión.
+   const idempotencyKey=crypto.randomUUID();
+   let evogbResponse=null,evogbResult=null;
+   for(let attempt=1;attempt<=3;attempt++){
+    const evogbForm=new FormData();
+    evogbForm.append("file",file);
+    try{
+     evogbResponse=await fetch(
+      `${NOVA_API_BASE}/upload`,
+      {
+       method:"POST",
+       headers:{
+        Authorization:`Bearer ${accessToken}`,
+        "Idempotency-Key":idempotencyKey
+       },
+       body:evogbForm
+      }
+     );
+    }catch(networkError){
+     if(attempt===3)throw new Error("Se perdió la conexión con el servidor después de 3 intentos. No vuelvas a subir esta canción hasta comprobar si se publicó.");
+     updateQueue(i,`Conexión interrumpida; reintentando (${attempt+1}/3)…`,"working");
+     await new Promise(resolve=>setTimeout(resolve,1000*attempt));
+     continue;
     }
-   );
 
-   const evogbResult=await evogbResponse.json();
+    evogbResult=await evogbResponse.json().catch(()=>null);
+    if([429,502,503,504].includes(evogbResponse.status)&&attempt<3){
+     updateQueue(i,`Servidor temporalmente ocupado; reintentando (${attempt+1}/3)…`,"working");
+     await new Promise(resolve=>setTimeout(resolve,1200*attempt));
+     continue;
+    }
+    break;
+   }
 
-   if(!evogbResponse.ok||!evogbResult.success||evogbResult.storage_provider!=="evogb"){
-    throw new Error(evogbResult.error||"Evogb no confirmó la subida del audio.");
+   if(!evogbResponse||!evogbResponse.ok||!evogbResult?.success||evogbResult.storage_provider!=="evogb"){
+    throw new Error(evogbResult?.error||"Evogb no confirmó la subida del audio.");
    }
 
    const audioUrl=evogbResult.audio_url;
