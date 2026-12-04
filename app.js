@@ -1764,8 +1764,8 @@ $("bulkUploadBtn").onclick=async()=>{
     }
 
     evogbResult=await evogbResponse.json().catch(()=>null);
-    if(evogbResponse.status===429&&attempt<3){
-     updateQueue(i,`Servidor temporalmente ocupado; reintentando (${attempt+1}/3)…`,"working");
+    if(evogbResponse.status===503&&attempt<3){
+     updateQueue(i,`La conexión anterior se interrumpió; reintentando (${attempt+1}/3)…`,"working");
      await new Promise(resolve=>setTimeout(resolve,1200*attempt));
      continue;
     }
