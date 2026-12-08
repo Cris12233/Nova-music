@@ -1770,13 +1770,6 @@ $("bulkUploadBtn").onclick=async()=>{
    const metadata=item.metadata||metadataForItem(item);
    const album=metadata.album||albumTyped||null;
 
-   const sessionResult=await supabase.auth.getSession();
-   const accessToken=sessionResult.data.session?.access_token;
-
-   if(!accessToken){
-    throw new Error("Tu sesión ha vencido. Inicia sesión nuevamente.");
-   }
-
    // La subida del audio va directamente del navegador a Evogb.
    // No se reintenta automáticamente un POST ambiguo para evitar archivos duplicados.
    const evogbResult=await uploadAudioDirectToEvogb(file);
