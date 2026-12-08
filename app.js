@@ -1623,45 +1623,6 @@ async function prepareBulkMetadata(){
 $("bulkFiles").onchange=()=>{if($("bulkFiles").files.length){$("folderFiles").value="";setBulkSummary(`${$("bulkFiles").files.length} archivo(s) seleccionados`)}};
 $("folderFiles").onchange=()=>{if($("folderFiles").files.length){$("bulkFiles").value="";setBulkSummary(`${$("folderFiles").files.length} archivo(s) encontrados en la carpeta`)}};
 
-// Sube el audio directamente a Evogb desde el navegador.
-// No incluye x-partner-key: esa clave nunca debe salir del backend.
-async function uploadAudioDirectToEvogb(file){
- const form=new FormData();
- form.append("file",file,file.name);
- form.append("author","NOVA MUSIC");
- form.append("urlMode","custom_path");
- form.append("customPathName","nova-music/canciones");
- form.append("permanent","true");
- form.append("expireValue","0");
- form.append("description","novamusic_catalogo_oficial");
-
- const response=await fetch("https://evogb.win/api/upload",{method:"POST",body:form});
- const payload=await response.json().catch(()=>null);
- const data=payload?.data&&typeof payload.data==="object"?payload.data:payload;
- const id=data?.id||data?.file_id||data?.fileId;
- const url=data?.url||data?.file_url||data?.download_url;
- if(!response.ok||payload?.success===false||data?.success===false||!id||!url){
-  throw new Error(payload?.message||payload?.mensaje||payload?.error||"Evogb no confirmó la subida del archivo.");
- }
- let validUrl=false;
- try{
-  const parsed=new URL(url);
-  validUrl=parsed.protocol==="https:"&&parsed.hostname==="files.evogb.win";
- }catch{}
- if(!validUrl)throw new Error("Evogb no devolvió una URL pública válida.");
-
- // Verificación independiente antes de registrar/publicar el audio.
- const metadataResponse=await fetch("https://evogb.win/api/metadata/"+encodeURIComponent(id),{method:"GET",cache:"no-store"});
- const metadataPayload=await metadataResponse.json().catch(()=>null);
- const metadata=metadataPayload?.data&&typeof metadataPayload.data==="object"?metadataPayload.data:metadataPayload;
- const description=String(metadata?.description??data?.description??"");
- const expiresAt=metadata&&Object.prototype.hasOwnProperty.call(metadata,"expires_at")?metadata.expires_at:data?.expires_at;
- if(!metadataResponse.ok||expiresAt!==null||!description.includes("novamusic_catalogo_oficial")){
-  throw new Error("El archivo se subió, pero Evogb no confirmó su metadata de permanencia. No se publicó en NOVA MUSIC; revisa el archivo en Evogb antes de volver a intentarlo.");
- }
- return {audio_url:url,audio_path:"evogb:"+id,evogb_id:id};
-}
-
 async function uploadWithRetry(bucket,path,file,contentType){
  let lastError;
  for(let attempt=1;attempt<=3;attempt++){
@@ -1770,11 +1731,44 @@ $("bulkUploadBtn").onclick=async()=>{
    const metadata=item.metadata||metadataForItem(item);
    const album=metadata.album||albumTyped||null;
 
-   // La subida del audio va directamente del navegador a Evogb.
-   // No se reintenta automáticamente un POST ambiguo para evitar archivos duplicados.
-   const evogbResult=await uploadAudioDirectToEvogb(file);
+   const sessionResult=await supabase.auth.getSession();
+   const accessToken=sessionResult.data.session?.access_token;
+   if(!accessToken)throw new Error("Tu sesión ha vencido. Inicia sesión nuevamente.");
+
+   // Restaurar la ruta estable: el backend autoriza y transmite el archivo a Evogb.
+   const idempotencyKey=crypto.randomUUID();
+   let evogbResponse=null,evogbResult=null;
+   for(let attempt=1;attempt<=3;attempt++){
+    const evogbForm=new FormData();
+    evogbForm.append("file",file);
+    try{
+     evogbResponse=await fetch(`${NOVA_API_BASE}/upload`,{
+      method:"POST",
+      headers:{Authorization:`Bearer ${accessToken}`,"Idempotency-Key":idempotencyKey},
+      body:evogbForm
+     });
+    }catch(networkError){
+     if(attempt===3)throw new Error("No se pudo conectar con el servidor de subida después de 3 intentos.");
+     updateQueue(i,`Conexión interrumpida; reintentando (${attempt+1}/3)…`,"working");
+     await new Promise(resolve=>setTimeout(resolve,1000*attempt));
+     continue;
+    }
+    evogbResult=await evogbResponse.json().catch(()=>null);
+    if(evogbResponse.status===503&&attempt<3){
+     updateQueue(i,`Servidor reconectando; reintentando (${attempt+1}/3)…`,"working");
+     await new Promise(resolve=>setTimeout(resolve,1200*attempt));
+     continue;
+    }
+    break;
+   }
+   if(!evogbResponse||!evogbResponse.ok||!evogbResult?.success||evogbResult.storage_provider!=="evogb"){
+    throw new Error(evogbResult?.error||"Evogb no confirmó la subida del audio.");
+   }
    const audioUrl=evogbResult.audio_url;
    const audioPath=evogbResult.audio_path;
+   let validEvogbUrl=false;
+   try{validEvogbUrl=new URL(audioUrl).hostname==="files.evogb.win";}catch{}
+   if(!validEvogbUrl||!audioPath?.startsWith("evogb:"))throw new Error("Evogb no devolvió un enlace de audio válido.");
 
    updateQueue(i,"Guardando información…","working");
 
@@ -1802,9 +1796,6 @@ $("bulkUploadBtn").onclick=async()=>{
 
   done++;
   setProgress(done,toUpload.length);
-  // El POST y la consulta de metadata consumen dos peticiones por canción.
-  // Esta pausa mantiene margen frente al límite estándar por IP de Evogb.
-  if(i<toUpload.length-1)await new Promise(resolve=>setTimeout(resolve,700));
  }
 
  $("bulkUploadBtn").disabled=false;
