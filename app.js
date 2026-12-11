@@ -1626,46 +1626,70 @@ $("folderFiles").onchange=()=>{if($("folderFiles").files.length){$("bulkFiles").
 // Subida directa a Evogb. Cada etapa informa el fallo real para distinguir CORS/red
 // del POST de archivo y de la consulta de metadata posterior.
 async function uploadAudioDirectToEvogb(file){
- const form=new FormData();
- form.append("file",file,file.name);
- form.append("author","NOVA MUSIC");
- form.append("urlMode","custom_path");
- form.append("customPathName","nova-music/canciones");
- form.append("permanent","true");
- form.append("expireValue","0");
- form.append("description","novamusic_catalogo_oficial");
+ // Evogb exige fragmentos secuenciales; el último devuelve el ID y la URL.
+ const chunkSize=8*1024*1024;
+ const totalChunks=Math.max(1,Math.ceil(file.size/chunkSize));
+ const uploadId="nm_"+crypto.randomUUID().replace(/-/g,"");
+ let finalPayload=null;
 
- let response;
- try{
-  response=await fetch("https://evogb.win/api/upload",{method:"POST",mode:"cors",body:form});
- }catch(error){
-  console.error("NOVA Evogb POST /api/upload network/CORS:",error);
-  throw new Error("Fallo de conexión/CORS en la subida directa a Evogb (POST /api/upload). No se pudo confirmar si el archivo llegó; revisa Evogb antes de reintentar.");
+ for(let chunkIndex=0;chunkIndex<totalChunks;chunkIndex++){
+  const start=chunkIndex*chunkSize;
+  const end=Math.min(start+chunkSize,file.size);
+  const chunk=file.slice(start,end,file.type||"application/octet-stream");
+  const form=new FormData();
+  form.append("file",chunk,file.name);
+  form.append("uploadId",uploadId);
+  form.append("chunkIndex",String(chunkIndex));
+  form.append("totalChunks",String(totalChunks));
+  form.append("author","NOVA MUSIC");
+  form.append("urlMode","custom_path");
+  form.append("customPathName","nova-music/canciones");
+  form.append("permanent","true");
+  form.append("expireValue","0");
+  form.append("description","novamusic_catalogo_oficial");
+
+  let response;
+  try{
+   response=await fetch("https://evogb.win/api/upload",{method:"POST",mode:"cors",body:form});
+  }catch(error){
+   console.error("NOVA Evogb chunk upload:",{uploadId,chunkIndex,totalChunks,error});
+   throw new Error(`Falló la conexión/CORS al enviar el fragmento ${chunkIndex+1} de ${totalChunks} a Evogb. No se confirmó el resultado; no vuelvas a subir este archivo hasta revisar Evogb.`);
+  }
+  const payload=await response.json().catch(()=>null);
+  if(!response.ok||payload?.success===false){
+   console.error("NOVA Evogb chunk response:",response.status,payload);
+   throw new Error(payload?.message||payload?.error||`Evogb rechazó el fragmento ${chunkIndex+1}/${totalChunks} (HTTP ${response.status}).`);
+  }
+  if(chunkIndex<totalChunks-1){
+   if(payload?.success!==true){
+    throw new Error(`Evogb no confirmó el fragmento intermedio ${chunkIndex+1}/${totalChunks}.`);
+   }
+  }else{
+   finalPayload=payload;
+  }
  }
- const payload=await response.json().catch(()=>null);
- const data=payload?.data&&typeof payload.data==="object"?payload.data:payload;
+
+ const data=finalPayload?.data&&typeof finalPayload.data==="object"?finalPayload.data:finalPayload;
  const id=data?.id||data?.file_id||data?.fileId;
  const url=data?.url||data?.file_url||data?.download_url;
- if(!response.ok||payload?.success===false||data?.success===false||!id||!url){
-  throw new Error(payload?.message||payload?.mensaje||payload?.error||`Evogb rechazó la subida (HTTP ${response.status}) o no devolvió ID/enlace.`);
+ if(finalPayload?.success!==true||!id||!url){
+  throw new Error("Evogb recibió los fragmentos, pero la respuesta final no devolvió success, ID y URL. No vuelvas a subir el archivo hasta revisar Evogb.");
  }
  let validUrl=false;
  try{const parsed=new URL(url);validUrl=parsed.protocol==="https:"&&parsed.hostname==="files.evogb.win";}catch{}
- if(!validUrl)throw new Error("Evogb recibió el archivo, pero devolvió una URL pública no válida.");
+ if(!validUrl)throw new Error(`Evogb devolvió una URL pública no válida para el archivo ID ${id}.`);
 
  let metadataResponse;
  try{
   metadataResponse=await fetch("https://evogb.win/api/metadata/"+encodeURIComponent(id),{method:"GET",mode:"cors",cache:"no-store"});
  }catch(error){
-  console.error("NOVA Evogb GET /api/metadata (file already uploaded):",error,id);
-  throw new Error(`El archivo sí llegó a Evogb (ID: ${id}), pero falló la consulta de metadata (GET /api/metadata). No lo vuelvas a subir; falta verificar su permanencia.`);
+  console.error("NOVA Evogb metadata request (file already uploaded):",error,id);
+  throw new Error(`El archivo ya llegó a Evogb (ID: ${id}), pero falló GET /api/metadata. No lo vuelvas a subir; falta verificar su permanencia.`);
  }
  const metadataPayload=await metadataResponse.json().catch(()=>null);
- const metadata=metadataPayload?.data&&typeof metadataPayload.data==="object"?metadataPayload.data:metadataPayload;
- const hasExpiry=metadata&&Object.prototype.hasOwnProperty.call(metadata,"expires_at");
- const description=String(metadata?.description??"");
- if(!metadataResponse.ok||!hasExpiry||metadata.expires_at!==null||!description.includes("novamusic_catalogo_oficial")){
-  throw new Error(`El archivo llegó a Evogb (ID: ${id}), pero la metadata no confirmó expires_at: null y la descripción oficial (HTTP ${metadataResponse.status}). No lo vuelvas a subir hasta revisar ese ID.`);
+ const metadata=metadataPayload?.data;
+ if(!metadataResponse.ok||metadataPayload?.success!==true||metadata?.expires_at!==null||metadata?.description!=="novamusic_catalogo_oficial"){
+  throw new Error(`El archivo llegó a Evogb (ID: ${id}), pero GET /api/metadata no confirmó success:true, expires_at:null y description oficial (HTTP ${metadataResponse.status}). No lo vuelvas a subir hasta revisar ese ID.`);
  }
  return {audio_url:url,audio_path:"evogb:"+id,evogb_id:id};
 }
