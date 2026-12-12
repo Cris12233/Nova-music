@@ -1624,10 +1624,20 @@ $("bulkFiles").onchange=()=>{if($("bulkFiles").files.length){$("folderFiles").va
 $("folderFiles").onchange=()=>{if($("folderFiles").files.length){$("bulkFiles").value="";setBulkSummary(`${$("folderFiles").files.length} archivo(s) encontrados en la carpeta`)}};
 
 // La subida pasa por NOVA API para evitar CORS del navegador con Evogb.
-// El servidor transmite el archivo en flujo y verifica permanencia antes de devolverlo.
+// La misma clave se conserva si se pierde la respuesta, para no crear otro archivo al reintentar.
+function getNovaUploadIdempotencyKey(file){
+ const storageKey=`nova_upload_key:${file.name}:${file.size}:${file.lastModified}`;
+ let key=null;
+ try{key=sessionStorage.getItem(storageKey);}catch{}
+ if(!key){
+  key=crypto.randomUUID();
+  try{sessionStorage.setItem(storageKey,key);}catch{}
+ }
+ return {key,storageKey};
+}
 async function uploadAudioDirectToEvogb(file){
  if(!currentSession?.access_token)throw new Error("La sesión de administrador expiró. Inicia sesión nuevamente antes de subir.");
- const idempotencyKey=crypto.randomUUID();
+ const {key:idempotencyKey,storageKey}=getNovaUploadIdempotencyKey(file);
  const form=new FormData();
  form.append("file",file,file.name);
 
@@ -1643,12 +1653,15 @@ async function uploadAudioDirectToEvogb(file){
   });
  }catch(error){
   console.error("NOVA upload connection uncertain:",{idempotencyKey,fileName:file.name,fileSize:file.size,error});
-  throw new Error("Se perdió la conexión con el servidor durante la subida. Evogb podría haber recibido el archivo; el resultado no está confirmado. No vuelvas a subirlo hasta revisar Evogb.");
+  throw new Error("Se perdió la conexión durante la subida. La clave del intento se conservó para evitar duplicados. No cambies el archivo ni generes otro intento hasta comprobar el resultado.");
  }
 
  const payload=await response.json().catch(()=>null);
  if(!response.ok||payload?.success!==true||!payload?.audio_url||!payload?.audio_path){
   console.error("NOVA upload server response:",response.status,payload);
+  if(response.status>=400&&response.status<500){
+   try{sessionStorage.removeItem(storageKey);}catch{}
+  }
   throw new Error(payload?.error||`El servidor de NOVA MUSIC no confirmó la subida (HTTP ${response.status}).`);
  }
  let parsedUrl;
@@ -1659,7 +1672,7 @@ async function uploadAudioDirectToEvogb(file){
  if(!String(payload.audio_path).startsWith("evogb:")||!payload.evogb_id){
   throw new Error("Evogb respondió, pero faltan los datos de identificación del archivo. No vuelvas a subirlo hasta revisarlo.");
  }
- return {audio_url:payload.audio_url,audio_path:payload.audio_path,evogb_id:payload.evogb_id};
+ return {audio_url:payload.audio_url,audio_path:payload.audio_path,evogb_id:payload.evogb_id,storageKey};
 }
 
 async function uploadWithRetry(bucket,path,file,contentType){
@@ -1789,6 +1802,7 @@ $("bulkUploadBtn").onclick=async()=>{
    });
 
    if(error)throw error;
+   if(evogbResult.storageKey){try{sessionStorage.removeItem(evogbResult.storageKey);}catch{}}
 
    success++;
    updateQueue(i,"Publicada ✓","done");
