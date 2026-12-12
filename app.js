@@ -1672,8 +1672,7 @@ async function uploadAudioDirectToEvogb(file){
  if(!String(payload.audio_path).startsWith("evogb:")||!payload.evogb_id){
   throw new Error("Evogb respondió, pero faltan los datos de identificación del archivo. No vuelvas a subirlo hasta revisarlo.");
  }
- try{sessionStorage.removeItem(storageKey);}catch{}
- return {audio_url:payload.audio_url,audio_path:payload.audio_path,evogb_id:payload.evogb_id};
+ return {audio_url:payload.audio_url,audio_path:payload.audio_path,evogb_id:payload.evogb_id,storageKey};
 }
 
 async function uploadWithRetry(bucket,path,file,contentType){
@@ -1803,6 +1802,7 @@ $("bulkUploadBtn").onclick=async()=>{
    });
 
    if(error)throw error;
+   if(evogbResult.storageKey){try{sessionStorage.removeItem(evogbResult.storageKey);}catch{}}
 
    success++;
    updateQueue(i,"Publicada ✓","done");
